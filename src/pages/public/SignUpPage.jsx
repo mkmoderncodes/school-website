@@ -92,13 +92,7 @@ const SignUpPage = () => {
 
       if (error) throw error;
 
-      // Update the profile with phone (the trigger creates it, we add extra fields)
-      if (data.user) {
-        await supabase
-          .from("profiles")
-          .update({ phone: form.phone })
-          .eq("id", data.user.id);
-      }
+      // Profile fields are created by the DB trigger from signup metadata.
 
       setSuccess(true);
       toast.success(

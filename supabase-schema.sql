@@ -277,11 +277,12 @@ CREATE TRIGGER update_blog_posts_updated_at BEFORE UPDATE ON blog_posts FOR EACH
 CREATE OR REPLACE FUNCTION handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO profiles (id, full_name, email, role)
+  INSERT INTO profiles (id, full_name, email, phone, role)
   VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'full_name', 'New User'),
     NEW.email,
+    NULLIF(NEW.raw_user_meta_data->>'phone',''),
     COALESCE(NEW.raw_user_meta_data->>'role', 'parent')
   );
   RETURN NEW;
