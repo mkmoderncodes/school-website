@@ -373,7 +373,6 @@ const AdminResults = () => {
                         </p>
                       </td>
                       {displaySubjects.map((sub) => {
-                        const total = getTotal(student.scores, sub);
                         return (
                           <React.Fragment key={sub}>
                             <td className="table-cell text-center px-2 py-2">

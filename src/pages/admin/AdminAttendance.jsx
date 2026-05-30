@@ -340,7 +340,6 @@ const AdminAttendance = () => {
 
             <div className="space-y-2">
               {filtered.map((student) => {
-                const meta = statusMeta[student.status];
                 return (
                   <div
                     key={student.id}
