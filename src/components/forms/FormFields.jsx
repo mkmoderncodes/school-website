@@ -1,9 +1,9 @@
-import React from 'react';
+import React from "react";
 
 export const Input = ({
   label,
   name,
-  type = 'text',
+  type = "text",
   placeholder,
   value,
   onChange,
@@ -11,9 +11,10 @@ export const Input = ({
   error,
   required,
   disabled,
-  className = '',
+  className = "",
   hint,
   icon,
+  autoComplete,
   ...props
 }) => (
   <div className={`mb-4 ${className}`}>
@@ -38,11 +39,21 @@ export const Input = ({
         onBlur={onBlur}
         disabled={disabled}
         required={required}
+        autoComplete={
+          autoComplete ||
+          (type === "email"
+            ? "email"
+            : type === "tel"
+              ? "tel"
+              : type === "password"
+                ? "current-password"
+                : "off")
+        }
         className={`
           input-field
-          ${icon ? 'pl-10' : ''}
-          ${error ? 'border-red-400 focus:border-red-500 focus:ring-red-500' : ''}
-          ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}
+          ${icon ? "pl-10" : ""}
+          ${error ? "border-red-400 focus:border-red-500 focus:ring-red-500" : ""}
+          ${disabled ? "bg-gray-100 cursor-not-allowed" : ""}
         `}
         {...props}
       />
@@ -62,8 +73,8 @@ export const Select = ({
   required,
   disabled,
   options = [],
-  placeholder = 'Select an option',
-  className = '',
+  placeholder = "Select an option",
+  className = "",
   ...props
 }) => (
   <div className={`mb-4 ${className}`}>
@@ -80,10 +91,11 @@ export const Select = ({
       onBlur={onBlur}
       disabled={disabled}
       required={required}
+      autoComplete="off"
       className={`
         input-field appearance-none bg-white
-        ${error ? 'border-red-400' : ''}
-        ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}
+        ${error ? "border-red-400" : ""}
+        ${disabled ? "bg-gray-100 cursor-not-allowed" : ""}
       `}
       {...props}
     >
@@ -109,7 +121,7 @@ export const Textarea = ({
   required,
   disabled,
   rows = 4,
-  className = '',
+  className = "",
   ...props
 }) => (
   <div className={`mb-4 ${className}`}>
@@ -130,8 +142,8 @@ export const Textarea = ({
       rows={rows}
       className={`
         input-field resize-none
-        ${error ? 'border-red-400' : ''}
-        ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}
+        ${error ? "border-red-400" : ""}
+        ${disabled ? "bg-gray-100 cursor-not-allowed" : ""}
       `}
       {...props}
     />
@@ -139,7 +151,14 @@ export const Textarea = ({
   </div>
 );
 
-export const Checkbox = ({ label, name, checked, onChange, error, className = '' }) => (
+export const Checkbox = ({
+  label,
+  name,
+  checked,
+  onChange,
+  error,
+  className = "",
+}) => (
   <div className={`flex items-start gap-3 ${className}`}>
     <input
       id={name}
@@ -150,7 +169,10 @@ export const Checkbox = ({ label, name, checked, onChange, error, className = ''
       className="mt-1 h-4 w-4 rounded border-gray-300 text-navy-700 focus:ring-navy-600"
     />
     {label && (
-      <label htmlFor={name} className="font-sans text-sm text-gray-700 cursor-pointer">
+      <label
+        htmlFor={name}
+        className="font-sans text-sm text-gray-700 cursor-pointer"
+      >
         {label}
       </label>
     )}
@@ -158,7 +180,16 @@ export const Checkbox = ({ label, name, checked, onChange, error, className = ''
   </div>
 );
 
-export const FileInput = ({ label, name, onChange, accept, error, required, hint, className = '' }) => (
+export const FileInput = ({
+  label,
+  name,
+  onChange,
+  accept,
+  error,
+  required,
+  hint,
+  className = "",
+}) => (
   <div className={`mb-4 ${className}`}>
     {label && (
       <label htmlFor={name} className="label-field">

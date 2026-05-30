@@ -1,27 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Play } from 'lucide-react';
-import { SCHOOL } from '../../constants';
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown } from "lucide-react";
+import { SCHOOL } from "../../constants";
 
 const slides = [
   {
-    image: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1800&q=85',
-    heading: 'Shaping Tomorrow\'s',
-    headingAccent: 'Leaders Today',
-    subtext: 'A premier academic institution providing excellence in education from Crèche through Junior High School.',
+    image:
+      "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1800&q=85",
+    heading: "Shaping Tomorrow's",
+    headingAccent: "Leaders Today",
+    subtext:
+      "A premier academic institution providing excellence in education from Crèche through Junior High School.",
   },
   {
-    image: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1800&q=85',
-    heading: 'Excellence in',
-    headingAccent: 'Every Classroom',
-    subtext: 'Inspiring curious minds through rigorous academics, STEM innovation, and character-first education.',
+    image:
+      "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1800&q=85",
+    heading: "Excellence in",
+    headingAccent: "Every Classroom",
+    subtext:
+      "Inspiring curious minds through rigorous academics, STEM innovation, and character-first education.",
   },
   {
-    image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1800&q=85',
-    heading: 'Where Potential',
-    headingAccent: 'Becomes Purpose',
-    subtext: 'Our holistic approach nurtures academic brilliance, leadership skills, and lifelong values in every student.',
+    image:
+      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1800&q=85",
+    heading: "Where Potential",
+    headingAccent: "Becomes Purpose",
+    subtext:
+      "Our holistic approach nurtures academic brilliance, leadership skills, and lifelong values in every student.",
   },
 ];
 
@@ -29,7 +35,10 @@ const HeroSection = () => {
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => setCurrent((p) => (p + 1) % slides.length), 6000);
+    const timer = setInterval(
+      () => setCurrent((p) => (p + 1) % slides.length),
+      6000,
+    );
     return () => clearInterval(timer);
   }, []);
 
@@ -42,7 +51,7 @@ const HeroSection = () => {
           initial={{ opacity: 0, scale: 1.04 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 1.2, ease: 'easeInOut' }}
+          transition={{ duration: 1.2, ease: "easeInOut" }}
           className="absolute inset-0"
         >
           <img
@@ -78,8 +87,10 @@ const HeroSection = () => {
                   transition={{ delay: 0.4, duration: 0.7 }}
                   className="font-serif text-5xl md:text-6xl lg:text-7xl text-white leading-[1.1] mb-4"
                 >
-                  {slides[current].heading}{' '}
-                  <span className="text-gold-400 italic">{slides[current].headingAccent}</span>
+                  {slides[current].heading}{" "}
+                  <span className="text-gold-400 italic">
+                    {slides[current].headingAccent}
+                  </span>
                 </motion.h1>
                 <motion.p
                   initial={{ opacity: 0, y: 20 }}
@@ -116,7 +127,7 @@ const HeroSection = () => {
           <button
             key={i}
             onClick={() => setCurrent(i)}
-            className={`h-0.5 transition-all duration-500 rounded-full ${i === current ? 'w-10 bg-gold-500' : 'w-4 bg-white/40'}`}
+            className={`h-0.5 transition-all duration-500 rounded-full ${i === current ? "w-10 bg-gold-500" : "w-4 bg-white/40"}`}
           />
         ))}
       </div>
@@ -126,14 +137,18 @@ const HeroSection = () => {
         <div className="container-max px-4 py-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { label: 'Students Enrolled', value: SCHOOL.stats.students },
-              { label: 'Qualified Teachers', value: SCHOOL.stats.teachers },
-              { label: 'Academic Programmes', value: SCHOOL.stats.programs },
-              { label: 'Graduate Placement', value: SCHOOL.stats.graduateRate },
+              { label: "Students Enrolled", value: SCHOOL.stats.students },
+              { label: "Qualified Teachers", value: SCHOOL.stats.teachers },
+              { label: "Academic Programmes", value: SCHOOL.stats.programs },
+              { label: "Graduate Placement", value: SCHOOL.stats.graduateRate },
             ].map((stat) => (
               <div key={stat.label} className="text-center py-2">
-                <div className="font-serif text-2xl text-gold-400">{stat.value}</div>
-                <div className="font-sans text-xs text-gray-400 uppercase tracking-wide">{stat.label}</div>
+                <div className="font-serif text-2xl text-gold-400">
+                  {stat.value}
+                </div>
+                <div className="font-sans text-xs text-gray-400 uppercase tracking-wide">
+                  {stat.label}
+                </div>
               </div>
             ))}
           </div>

@@ -1,10 +1,9 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import Sidebar from '../components/navigation/Sidebar';
-import { Bell, Search } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { Avatar } from '../components/common';
-import { Link } from 'react-router-dom';
+import React from "react";
+import { motion } from "framer-motion";
+import Sidebar from "../components/navigation/Sidebar";
+import { Bell, Search } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { Avatar } from "../components/common";
 
 const DashboardLayout = ({ children, navItems, role, title }) => {
   const { profile, user } = useAuth();
@@ -17,9 +16,12 @@ const DashboardLayout = ({ children, navItems, role, title }) => {
         {/* Top bar */}
         <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-4">
-            <div className="lg:hidden w-8" /> {/* Spacer for mobile menu button */}
+            <div className="lg:hidden w-8" />{" "}
+            {/* Spacer for mobile menu button */}
             {title && (
-              <h1 className="font-serif text-xl text-navy-900 hidden sm:block">{title}</h1>
+              <h1 className="font-serif text-xl text-navy-900 hidden sm:block">
+                {title}
+              </h1>
             )}
           </div>
 
@@ -39,10 +41,18 @@ const DashboardLayout = ({ children, navItems, role, title }) => {
             </button>
 
             <div className="flex items-center gap-2.5">
-              <Avatar src={profile?.avatar_url} name={profile?.full_name || user?.email} size="sm" />
+              <Avatar
+                src={profile?.avatar_url}
+                name={profile?.full_name || user?.email}
+                size="sm"
+              />
               <div className="hidden md:block">
-                <p className="font-sans text-xs font-600 text-navy-900">{profile?.full_name || 'User'}</p>
-                <p className="font-sans text-xs text-gray-400 capitalize">{role}</p>
+                <p className="font-sans text-xs font-600 text-navy-900">
+                  {profile?.full_name || "User"}
+                </p>
+                <p className="font-sans text-xs text-gray-400 capitalize">
+                  {role}
+                </p>
               </div>
             </div>
           </div>

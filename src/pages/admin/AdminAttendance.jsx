@@ -1,56 +1,100 @@
-import React, { useState } from 'react';
-import { CalendarCheck, CheckCircle, XCircle, Clock, Search, Download, Users } from 'lucide-react';
-import DashboardLayout from '../../layouts/DashboardLayout';
-import { Badge, StatCard } from '../../components/common';
-import { ADMIN_NAV } from '../../constants';
-import { attendanceService } from '../../services/supabaseService';
-import { formatDate } from '../../utils/helpers';
-import toast from 'react-hot-toast';
+import React, { useState } from "react";
+import {
+  CalendarCheck,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Search,
+  Download,
+  Users,
+} from "lucide-react";
+import DashboardLayout from "../../layouts/DashboardLayout";
+import { StatCard } from "../../components/common";
+import { ADMIN_NAV } from "../../constants";
+import { attendanceService } from "../../services/supabaseService";
+import { formatDate } from "../../utils/helpers";
+import toast from "react-hot-toast";
 
-const CLASSES = ['JHS 3A', 'JHS 3B', 'JHS 2A', 'JHS 2B', 'JHS 1A', 'JHS 1B',
-  'Primary 6A', 'Primary 6B', 'Primary 5A', 'Primary 5B',
-  'Primary 4A', 'Primary 3A', 'Primary 2A', 'Primary 1A',
-  'KG 2A', 'KG 1A', 'Nursery A', 'Crèche A'];
+const CLASSES = [
+  "JHS 3A",
+  "JHS 3B",
+  "JHS 2A",
+  "JHS 2B",
+  "JHS 1A",
+  "JHS 1B",
+  "Primary 6A",
+  "Primary 6B",
+  "Primary 5A",
+  "Primary 5B",
+  "Primary 4A",
+  "Primary 3A",
+  "Primary 2A",
+  "Primary 1A",
+  "KG 2A",
+  "KG 1A",
+  "Nursery A",
+  "Crèche A",
+];
 
 const MOCK_CLASS_STUDENTS = {
-  'JHS 3A': [
-    { id: 's1', name: 'Kwame Asante Jr.', studentId: 'BLA-2024-0101' },
-    { id: 's2', name: 'Abena Mensah', studentId: 'BLA-2024-0102' },
-    { id: 's3', name: 'Kofi Boateng', studentId: 'BLA-2024-0103' },
-    { id: 's4', name: 'Akosua Frimpong', studentId: 'BLA-2024-0104' },
-    { id: 's5', name: 'Yaw Darko', studentId: 'BLA-2024-0105' },
-    { id: 's6', name: 'Efua Quaye', studentId: 'BLA-2024-0106' },
-    { id: 's7', name: 'Nana Amponsah', studentId: 'BLA-2024-0107' },
-    { id: 's8', name: 'Ama Asiedu', studentId: 'BLA-2024-0108' },
-    { id: 's9', name: 'Kojo Osei', studentId: 'BLA-2024-0109' },
-    { id: 's10', name: 'Adwoa Bonsu', studentId: 'BLA-2024-0110' },
+  "JHS 3A": [
+    { id: "s1", name: "Kwame Asante Jr.", studentId: "BLA-2024-0101" },
+    { id: "s2", name: "Abena Mensah", studentId: "BLA-2024-0102" },
+    { id: "s3", name: "Kofi Boateng", studentId: "BLA-2024-0103" },
+    { id: "s4", name: "Akosua Frimpong", studentId: "BLA-2024-0104" },
+    { id: "s5", name: "Yaw Darko", studentId: "BLA-2024-0105" },
+    { id: "s6", name: "Efua Quaye", studentId: "BLA-2024-0106" },
+    { id: "s7", name: "Nana Amponsah", studentId: "BLA-2024-0107" },
+    { id: "s8", name: "Ama Asiedu", studentId: "BLA-2024-0108" },
+    { id: "s9", name: "Kojo Osei", studentId: "BLA-2024-0109" },
+    { id: "s10", name: "Adwoa Bonsu", studentId: "BLA-2024-0110" },
   ],
 };
 
 const defaultStudents = (className) =>
   (MOCK_CLASS_STUDENTS[className] || []).map((s) => ({
     ...s,
-    status: 'present',
-    reason: '',
+    status: "present",
+    reason: "",
   }));
 
-const STATUS_OPTIONS = ['present', 'absent', 'late', 'excused'];
+const STATUS_OPTIONS = ["present", "absent", "late", "excused"];
 
 const statusMeta = {
-  present:  { icon: CheckCircle,  color: 'text-green-600', bg: 'bg-green-100',  label: 'Present' },
-  absent:   { icon: XCircle,      color: 'text-red-600',   bg: 'bg-red-100',    label: 'Absent' },
-  late:     { icon: Clock,        color: 'text-yellow-600',bg: 'bg-yellow-100', label: 'Late' },
-  excused:  { icon: CalendarCheck,color: 'text-blue-600',  bg: 'bg-blue-100',   label: 'Excused' },
+  present: {
+    icon: CheckCircle,
+    color: "text-green-600",
+    bg: "bg-green-100",
+    label: "Present",
+  },
+  absent: {
+    icon: XCircle,
+    color: "text-red-600",
+    bg: "bg-red-100",
+    label: "Absent",
+  },
+  late: {
+    icon: Clock,
+    color: "text-yellow-600",
+    bg: "bg-yellow-100",
+    label: "Late",
+  },
+  excused: {
+    icon: CalendarCheck,
+    color: "text-blue-600",
+    bg: "bg-blue-100",
+    label: "Excused",
+  },
 };
 
 const AdminAttendance = () => {
-  const today = new Date().toISOString().split('T')[0];
-  const [selectedClass, setSelectedClass] = useState('JHS 3A');
+  const today = new Date().toISOString().split("T")[0];
+  const [selectedClass, setSelectedClass] = useState("JHS 3A");
   const [selectedDate, setSelectedDate] = useState(today);
-  const [students, setStudents] = useState(defaultStudents('JHS 3A'));
+  const [students, setStudents] = useState(defaultStudents("JHS 3A"));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleClassChange = (cls) => {
     setSelectedClass(cls);
@@ -60,14 +104,14 @@ const AdminAttendance = () => {
 
   const setStatus = (studentId, status) => {
     setStudents((prev) =>
-      prev.map((s) => s.id === studentId ? { ...s, status } : s)
+      prev.map((s) => (s.id === studentId ? { ...s, status } : s)),
     );
     setSaved(false);
   };
 
   const setReason = (studentId, reason) => {
     setStudents((prev) =>
-      prev.map((s) => s.id === studentId ? { ...s, reason } : s)
+      prev.map((s) => (s.id === studentId ? { ...s, reason } : s)),
     );
   };
 
@@ -85,14 +129,16 @@ const AdminAttendance = () => {
         date: selectedDate,
         status: s.status,
         reason: s.reason || null,
-        academic_year: '2024/2025',
-        term: 'Term 1',
+        academic_year: "2024/2025",
+        term: "Term 1",
       }));
       await attendanceService.upsert(records);
       setSaved(true);
-      toast.success(`Attendance saved for ${selectedClass} on ${formatDate(selectedDate)}`);
+      toast.success(
+        `Attendance saved for ${selectedClass} on ${formatDate(selectedDate)}`,
+      );
     } catch {
-      toast.error('Failed to save attendance. Please try again.');
+      toast.error("Failed to save attendance. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -100,40 +146,52 @@ const AdminAttendance = () => {
 
   const exportCSV = () => {
     const rows = [
-      ['Student ID', 'Name', 'Class', 'Date', 'Status', 'Reason'],
-      ...students.map((s) => [s.studentId, s.name, selectedClass, selectedDate, s.status, s.reason || '']),
+      ["Student ID", "Name", "Class", "Date", "Status", "Reason"],
+      ...students.map((s) => [
+        s.studentId,
+        s.name,
+        selectedClass,
+        selectedDate,
+        s.status,
+        s.reason || "",
+      ]),
     ];
-    const csv = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const csv = rows.map((r) => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = `attendance_${selectedClass}_${selectedDate}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Attendance exported as CSV');
+    toast.success("Attendance exported as CSV");
   };
 
-  const filtered = students.filter((s) =>
-    !searchQuery || s.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filtered = students.filter(
+    (s) =>
+      !searchQuery || s.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const presentCount   = students.filter((s) => s.status === 'present').length;
-  const absentCount    = students.filter((s) => s.status === 'absent').length;
-  const lateCount      = students.filter((s) => s.status === 'late').length;
-  const excusedCount   = students.filter((s) => s.status === 'excused').length;
-  const totalStudents  = students.length;
-  const attendancePct  = totalStudents ? Math.round((presentCount / totalStudents) * 100) : 0;
+  const presentCount = students.filter((s) => s.status === "present").length;
+  const absentCount = students.filter((s) => s.status === "absent").length;
+  const lateCount = students.filter((s) => s.status === "late").length;
+  const totalStudents = students.length;
+  const attendancePct = totalStudents
+    ? Math.round((presentCount / totalStudents) * 100)
+    : 0;
 
   return (
     <DashboardLayout navItems={ADMIN_NAV} role="admin" title="Attendance">
       <div className="space-y-6">
-
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-serif text-2xl text-navy-900">Attendance Management</h2>
-            <p className="font-sans text-sm text-gray-500">Mark and track daily student attendance</p>
+            <h2 className="font-serif text-2xl text-navy-900">
+              Attendance Management
+            </h2>
+            <p className="font-sans text-sm text-gray-500">
+              Mark and track daily student attendance
+            </p>
           </div>
           <div className="flex gap-2">
             <button
@@ -147,7 +205,7 @@ const AdminAttendance = () => {
               disabled={saving || !students.length}
               className="btn-primary text-xs px-5 py-2.5 disabled:opacity-50"
             >
-              {saving ? 'Saving…' : saved ? 'Saved ✓' : 'Save Attendance'}
+              {saving ? "Saving…" : saved ? "Saved ✓" : "Save Attendance"}
             </button>
           </div>
         </div>
@@ -163,7 +221,9 @@ const AdminAttendance = () => {
                 className="input-field"
               >
                 {CLASSES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
               </select>
             </div>
@@ -173,14 +233,20 @@ const AdminAttendance = () => {
                 type="date"
                 value={selectedDate}
                 max={today}
-                onChange={(e) => { setSelectedDate(e.target.value); setSaved(false); }}
+                onChange={(e) => {
+                  setSelectedDate(e.target.value);
+                  setSaved(false);
+                }}
                 className="input-field"
               />
             </div>
             <div>
               <label className="label-field">Search Student</label>
               <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
                 <input
                   type="text"
                   placeholder="Search by name…"
@@ -196,18 +262,45 @@ const AdminAttendance = () => {
         {/* Summary stats */}
         {students.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <StatCard label="Total Students" value={totalStudents} icon={<Users size={18} />} color="navy" />
-            <StatCard label="Present"  value={presentCount}  icon={<CheckCircle size={18} />} color="green" />
-            <StatCard label="Absent"   value={absentCount}   icon={<XCircle size={18} />}     color="red" />
-            <StatCard label="Late"     value={lateCount}     icon={<Clock size={18} />}        color="gold" />
-            <StatCard label="Rate"     value={`${attendancePct}%`} icon={<CalendarCheck size={18} />} color={attendancePct >= 90 ? 'green' : 'gold'} />
+            <StatCard
+              label="Total Students"
+              value={totalStudents}
+              icon={<Users size={18} />}
+              color="navy"
+            />
+            <StatCard
+              label="Present"
+              value={presentCount}
+              icon={<CheckCircle size={18} />}
+              color="green"
+            />
+            <StatCard
+              label="Absent"
+              value={absentCount}
+              icon={<XCircle size={18} />}
+              color="red"
+            />
+            <StatCard
+              label="Late"
+              value={lateCount}
+              icon={<Clock size={18} />}
+              color="gold"
+            />
+            <StatCard
+              label="Rate"
+              value={`${attendancePct}%`}
+              icon={<CalendarCheck size={18} />}
+              color={attendancePct >= 90 ? "green" : "gold"}
+            />
           </div>
         )}
 
         {/* Bulk actions */}
         {students.length > 0 && (
           <div className="flex items-center gap-3">
-            <span className="font-sans text-xs text-gray-500">Mark all as:</span>
+            <span className="font-sans text-xs text-gray-500">
+              Mark all as:
+            </span>
             {STATUS_OPTIONS.map((status) => {
               const meta = statusMeta[status];
               return (
@@ -227,8 +320,12 @@ const AdminAttendance = () => {
         {students.length === 0 ? (
           <div className="dashboard-card text-center py-16">
             <Users size={40} className="text-gray-200 mx-auto mb-3" />
-            <p className="font-sans text-sm text-gray-400">No students found for this class.</p>
-            <p className="font-sans text-xs text-gray-300 mt-1">Select a class with enrolled students.</p>
+            <p className="font-sans text-sm text-gray-400">
+              No students found for this class.
+            </p>
+            <p className="font-sans text-xs text-gray-300 mt-1">
+              Select a class with enrolled students.
+            </p>
           </div>
         ) : (
           <div className="dashboard-card overflow-hidden">
@@ -236,21 +333,25 @@ const AdminAttendance = () => {
               <h3 className="font-serif text-lg text-navy-900">
                 {selectedClass} — {formatDate(selectedDate)}
               </h3>
-              <span className="font-sans text-xs text-gray-400">{filtered.length} students</span>
+              <span className="font-sans text-xs text-gray-400">
+                {filtered.length} students
+              </span>
             </div>
 
             <div className="space-y-2">
               {filtered.map((student) => {
                 const meta = statusMeta[student.status];
-                const Icon = meta.icon;
                 return (
                   <div
                     key={student.id}
                     className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-sm border transition-all ${
-                      student.status === 'present'  ? 'border-green-200 bg-green-50/50' :
-                      student.status === 'absent'   ? 'border-red-200 bg-red-50/50' :
-                      student.status === 'late'     ? 'border-yellow-200 bg-yellow-50/50' :
-                      'border-blue-200 bg-blue-50/50'
+                      student.status === "present"
+                        ? "border-green-200 bg-green-50/50"
+                        : student.status === "absent"
+                          ? "border-red-200 bg-red-50/50"
+                          : student.status === "late"
+                            ? "border-yellow-200 bg-yellow-50/50"
+                            : "border-blue-200 bg-blue-50/50"
                     }`}
                   >
                     {/* Student info */}
@@ -261,8 +362,12 @@ const AdminAttendance = () => {
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <p className="font-sans text-sm font-semibold text-navy-900 truncate">{student.name}</p>
-                        <p className="font-sans text-xs text-gray-400">{student.studentId}</p>
+                        <p className="font-sans text-sm font-semibold text-navy-900 truncate">
+                          {student.name}
+                        </p>
+                        <p className="font-sans text-xs text-gray-400">
+                          {student.studentId}
+                        </p>
                       </div>
                     </div>
 
@@ -278,7 +383,7 @@ const AdminAttendance = () => {
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-sans font-semibold border-2 transition-all capitalize ${
                               student.status === status
                                 ? `${sm.bg} ${sm.color} border-current`
-                                : 'bg-white text-gray-400 border-gray-200 hover:border-gray-300'
+                                : "bg-white text-gray-400 border-gray-200 hover:border-gray-300"
                             }`}
                           >
                             <SIcon size={12} />
@@ -289,7 +394,8 @@ const AdminAttendance = () => {
                     </div>
 
                     {/* Reason (shown when absent or excused) */}
-                    {(student.status === 'absent' || student.status === 'excused') && (
+                    {(student.status === "absent" ||
+                      student.status === "excused") && (
                       <input
                         type="text"
                         placeholder="Reason (optional)"
@@ -310,7 +416,7 @@ const AdminAttendance = () => {
                 disabled={saving}
                 className="btn-primary text-xs px-8 py-3 disabled:opacity-50"
               >
-                {saving ? 'Saving…' : saved ? 'Saved ✓' : 'Save Attendance'}
+                {saving ? "Saving…" : saved ? "Saved ✓" : "Save Attendance"}
               </button>
             </div>
           </div>
