@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import GalleryCard from "../../components/common/GalleryCard";
 import { GALLERY_CATEGORIES } from "../../constants";
 import { MOCK_GALLERY } from "../../data/mockData";
 import { galleryService } from "../../services/supabaseService";
@@ -95,34 +96,12 @@ const GalleryPage = () => {
           >
             <AnimatePresence>
               {filtered.map((image, index) => (
-                <motion.div
+                <GalleryCard
                   key={image.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.3 }}
-                  className="break-inside-avoid cursor-pointer group relative overflow-hidden rounded-sm"
-                  onClick={() => openLightbox(index)}
-                >
-                  <img
-                    src={image.image}
-                    alt={image.title}
-                    loading="lazy"
-                    className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-navy-950/0 group-hover:bg-navy-950/50 transition-all duration-300 flex items-center justify-center">
-                    <ZoomIn
-                      className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                      size={28}
-                    />
-                  </div>
-                  <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-navy-950/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                    <p className="font-sans text-xs text-white">
-                      {image.title}
-                    </p>
-                  </div>
-                </motion.div>
+                  image={image}
+                  index={index}
+                  onOpen={() => openLightbox(index)}
+                />
               ))}
             </AnimatePresence>
           </motion.div>

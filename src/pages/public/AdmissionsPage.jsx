@@ -10,6 +10,7 @@ import {
   CreditCard,
   ArrowRight,
 } from "lucide-react";
+import Accordion from "../../components/ui/Accordion";
 import { Input, Select, Textarea } from "../../components/forms/FormFields";
 import Button from "../../components/ui/Button";
 import { admissionsService } from "../../services/supabaseService";
@@ -108,7 +109,6 @@ const AdmissionsPage = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [openFaq, setOpenFaq] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -440,36 +440,7 @@ const AdmissionsPage = () => {
             <div className="gold-divider-center" />
           </FadeIn>
           <div className="space-y-3">
-            {admissionFaqs.map((faq, i) => (
-              <FadeIn key={faq.id} delay={i * 0.05}>
-                <div className="border border-gray-200 rounded-sm overflow-hidden">
-                  <button
-                    onClick={() =>
-                      setOpenFaq(openFaq === faq.id ? null : faq.id)
-                    }
-                    className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-gray-50 transition-colors"
-                  >
-                    <span className="font-sans text-sm font-600 text-navy-900 pr-4">
-                      {faq.question}
-                    </span>
-                    <span className="text-gold-600 text-xl flex-shrink-0">
-                      {openFaq === faq.id ? "−" : "+"}
-                    </span>
-                  </button>
-                  {openFaq === faq.id && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                    >
-                      <div className="px-6 pb-5 font-sans text-sm text-gray-600 leading-relaxed border-t border-gray-100">
-                        {faq.answer}
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
-              </FadeIn>
-            ))}
+            <Accordion items={admissionFaqs} variant="bordered" />
           </div>
         </div>
       </section>
