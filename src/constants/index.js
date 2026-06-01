@@ -154,6 +154,15 @@ export const ADMIN_NAV = [
   { label: "Settings", path: "/admin/settings", icon: "Settings" },
 ];
 
+export const TEACHER_NAV = [
+  { label: "Dashboard", path: "/admin", icon: "LayoutDashboard" },
+  { label: "Students", path: "/admin/students", icon: "Users" },
+  { label: "Attendance", path: "/admin/attendance", icon: "CalendarCheck" },
+  { label: "Results", path: "/admin/results", icon: "BarChart2" },
+  { label: "Timetable", path: "/admin/timetable", icon: "Clock" },
+  { label: "Announcements", path: "/admin/announcements", icon: "Bell" },
+];
+
 export const PARENT_NAV = [
   { label: "Dashboard", path: "/parent", icon: "LayoutDashboard" },
   { label: "My Children", path: "/parent/children", icon: "Users" },

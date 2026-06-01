@@ -7,9 +7,10 @@ import { Input, Select } from "../../components/forms/FormFields";
 import Button from "../../components/ui/Button";
 import { Badge, Avatar } from "../../components/common";
 import Pagination from "../../components/ui/Pagination";
-import { ADMIN_NAV } from "../../constants";
+import { ADMIN_NAV, TEACHER_NAV } from "../../constants";
 import { studentService } from "../../services/supabaseService";
 import { useSearch, usePagination } from "../../hooks";
+import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
 
 // ─── Student Form Modal ───────────────────────────────────────────────────────
@@ -226,6 +227,9 @@ const StudentDetailModal = ({ isOpen, onClose, student }) => {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 const AdminStudents = () => {
+  const { isTeacher } = useAuth();
+  const canModify = !isTeacher;
+
   const [students, setStudents] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -348,26 +352,30 @@ const AdminStudents = () => {
           >
             <Eye size={15} />
           </button>
-          <button
-            title="Edit"
-            onClick={() => {
-              setSelectedStudent(row);
-              setShowForm(true);
-            }}
-            className="p-1.5 text-gray-400 hover:text-gold-600 transition-colors"
-          >
-            <Edit size={15} />
-          </button>
-          <button
-            title="Delete"
-            onClick={() => {
-              setDeleteTarget(row);
-              setShowDelete(true);
-            }}
-            className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
-          >
-            <Trash2 size={15} />
-          </button>
+          {canModify && (
+            <>
+              <button
+                title="Edit"
+                onClick={() => {
+                  setSelectedStudent(row);
+                  setShowForm(true);
+                }}
+                className="p-1.5 text-gray-400 hover:text-gold-600 transition-colors"
+              >
+                <Edit size={15} />
+              </button>
+              <button
+                title="Delete"
+                onClick={() => {
+                  setDeleteTarget(row);
+                  setShowDelete(true);
+                }}
+                className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
+              >
+                <Trash2 size={15} />
+              </button>
+            </>
+          )}
         </div>
       ),
     },
@@ -394,7 +402,11 @@ const AdminStudents = () => {
   ];
 
   return (
-    <DashboardLayout navItems={ADMIN_NAV} role="admin" title="Students">
+    <DashboardLayout
+      navItems={isTeacher ? TEACHER_NAV : ADMIN_NAV}
+      role={isTeacher ? "teacher" : "admin"}
+      title="Students"
+    >
       <div className="space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -419,15 +431,17 @@ const AdminStudents = () => {
                 className={loadingData ? "animate-spin" : ""}
               />
             </button>
-            <Button
-              icon={<Plus size={16} />}
-              onClick={() => {
-                setSelectedStudent(null);
-                setShowForm(true);
-              }}
-            >
-              Add Student
-            </Button>
+            {canModify && (
+              <Button
+                icon={<Plus size={16} />}
+                onClick={() => {
+                  setSelectedStudent(null);
+                  setShowForm(true);
+                }}
+              >
+                Add Student
+              </Button>
+            )}
           </div>
         </div>
 

@@ -337,7 +337,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/students/new"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminStudents />
           </ProtectedRoute>
         }
@@ -345,7 +345,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/teachers"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminTeachers />
           </ProtectedRoute>
         }
@@ -353,7 +353,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/teachers/new"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminTeachers />
           </ProtectedRoute>
         }
@@ -361,7 +361,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/classes"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminClasses />
           </ProtectedRoute>
         }
@@ -369,7 +369,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/admissions"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminAdmissions />
           </ProtectedRoute>
         }
@@ -393,7 +393,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/fees"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminFees />
           </ProtectedRoute>
         }
@@ -417,7 +417,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/blog"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminBlog />
           </ProtectedRoute>
         }
@@ -425,7 +425,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/gallery"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminGallery />
           </ProtectedRoute>
         }
@@ -433,7 +433,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/events"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminEvents />
           </ProtectedRoute>
         }
@@ -449,7 +449,7 @@ const AppRoutes = () => (
       <Route
         path="/admin/settings"
         element={
-          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+          <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
             <AdminSettings />
           </ProtectedRoute>
         }

@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import { StatCard } from "../../components/common";
-import { ADMIN_NAV } from "../../constants";
+import { ADMIN_NAV, TEACHER_NAV, USER_ROLES } from "../../constants";
+import { useAuth } from "../../context/AuthContext";
 import { dashboardService } from "../../services/supabaseService";
 import { MOCK_BLOG_POSTS, MOCK_EVENTS } from "../../data/mockData";
 import { formatDate } from "../../utils/helpers";
@@ -27,6 +28,7 @@ const mockStats = {
 };
 
 const AdminDashboard = () => {
+  const { role, isTeacher } = useAuth();
   const [stats, setStats] = useState(mockStats);
 
   useEffect(() => {
@@ -66,23 +68,112 @@ const AdminDashboard = () => {
     },
   ];
 
+  const navItems = isTeacher ? TEACHER_NAV : ADMIN_NAV;
+  const pageRole = isTeacher ? "teacher" : "admin";
+  const pageTitle = isTeacher ? "Teacher Dashboard" : "Admin Dashboard";
+  const greeting = isTeacher
+    ? "Good morning, Teacher"
+    : "Good morning, Administrator";
+  const shouldShowAdminActions = !isTeacher;
+  const dashboardCards = [
+    {
+      label: "Total Students",
+      value: stats.totalStudents.toLocaleString(),
+      icon: <Users size={20} />,
+      color: "navy",
+    },
+    {
+      label: "Teaching Staff",
+      value: stats.totalTeachers.toLocaleString(),
+      icon: <GraduationCap size={20} />,
+      color: "gold",
+    },
+  ];
+  if (shouldShowAdminActions) {
+    dashboardCards.push(
+      {
+        label: "Pending Admissions",
+        value: stats.pendingAdmissions.toLocaleString(),
+        icon: <ClipboardList size={20} />,
+        color: "blue",
+      },
+      {
+        label: "Fee Collection",
+        value: `${stats.feeCollection}%`,
+        icon: <CreditCard size={20} />,
+        color: "green",
+      },
+    );
+  }
+
+  const quickLinks = shouldShowAdminActions
+    ? [
+        {
+          label: "Add Student",
+          path: "/admin/students/new",
+          icon: Users,
+        },
+        {
+          label: "Add Teacher",
+          path: "/admin/teachers/new",
+          icon: GraduationCap,
+        },
+        {
+          label: "Post Notice",
+          path: "/admin/announcements/new",
+          icon: Bell,
+        },
+        {
+          label: "Record Fees",
+          path: "/admin/fees",
+          icon: CreditCard,
+        },
+        {
+          label: "Upload Results",
+          path: "/admin/results",
+          icon: BookOpen,
+        },
+        {
+          label: "Add Event",
+          path: "/admin/events",
+          icon: Calendar,
+        },
+      ]
+    : [
+        {
+          label: "Post Notice",
+          path: "/admin/announcements/new",
+          icon: Bell,
+        },
+        {
+          label: "Upload Results",
+          path: "/admin/results",
+          icon: BookOpen,
+        },
+        {
+          label: "View Timetable",
+          path: "/admin/timetable",
+          icon: Calendar,
+        },
+      ];
+
   return (
-    <DashboardLayout navItems={ADMIN_NAV} role="admin" title="Admin Dashboard">
+    <DashboardLayout navItems={navItems} role={pageRole} title={pageTitle}>
       <div className="space-y-6">
         {/* Welcome bar */}
         <div className="bg-navy-900 text-white rounded-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="font-serif text-2xl mb-1">
-              Good morning, Administrator
-            </h2>
+            <h2 className="font-serif text-2xl mb-1">{greeting}</h2>
             <p className="font-sans text-sm text-gray-400">
               Here's what's happening at Honeypot Academy today.
             </p>
           </div>
           <div className="flex gap-3">
-            <Link to="/admin/admissions" className="btn-primary text-xs">
-              Review Admissions
-            </Link>
+            {shouldShowAdminActions && (
+              <Link to="/admin/admissions" className="btn-primary text-xs">
+                Review Admissions
+              </Link>
+            )}
             <Link
               to="/admin/announcements"
               className="border border-white/30 text-white font-sans text-xs px-5 py-2.5 rounded-sm hover:bg-white/10 transition-colors"
@@ -94,76 +185,71 @@ const AdminDashboard = () => {
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard
-            label="Total Students"
-            value={stats.totalStudents.toLocaleString()}
-            icon={<Users size={20} />}
-            color="navy"
-          />
-          <StatCard
-            label="Teaching Staff"
-            value={stats.totalTeachers.toLocaleString()}
-            icon={<GraduationCap size={20} />}
-            color="gold"
-          />
-          <StatCard
-            label="Pending Admissions"
-            value={stats.pendingAdmissions.toLocaleString()}
-            icon={<ClipboardList size={20} />}
-            color="blue"
-          />
-          <StatCard
-            label="Fee Collection"
-            value={`${stats.feeCollection}%`}
-            icon={<CreditCard size={20} />}
-            color="green"
-          />
+          {dashboardCards.map((card) => (
+            <StatCard
+              key={card.label}
+              label={card.label}
+              value={card.value}
+              icon={card.icon}
+              color={card.color}
+            />
+          ))}
         </div>
 
         {/* Middle row */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Fee overview */}
-          <div className="dashboard-card">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-serif text-lg text-navy-900">
-                Fee Collection
-              </h3>
-              <TrendingUp size={16} className="text-green-500" />
+        <div
+          className={
+            shouldShowAdminActions
+              ? "grid grid-cols-1 lg:grid-cols-3 gap-6"
+              : "grid grid-cols-1 lg:grid-cols-2 gap-6"
+          }
+        >
+          {shouldShowAdminActions && (
+            <div className="dashboard-card">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-serif text-lg text-navy-900">
+                  Fee Collection
+                </h3>
+                <TrendingUp size={16} className="text-green-500" />
+              </div>
+              <div className="mb-3">
+                <div className="flex justify-between font-sans text-xs text-gray-500 mb-1">
+                  <span>Collected</span>
+                  <span>{stats.feeCollection}%</span>
+                </div>
+                <div className="h-2.5 bg-gray-200 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-navy-800 rounded-full transition-all"
+                    style={{ width: `${stats.feeCollection}%` }}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 mt-4">
+                <div className="bg-green-50 p-3 rounded-sm">
+                  <p className="font-sans text-xs text-gray-500">Collected</p>
+                  <p className="font-serif text-lg text-navy-900">
+                    GHS {(stats.collectedFees / 1000).toFixed(0)}K
+                  </p>
+                </div>
+                <div className="bg-red-50 p-3 rounded-sm">
+                  <p className="font-sans text-xs text-gray-500">Outstanding</p>
+                  <p className="font-serif text-lg text-navy-900">
+                    GHS{" "}
+                    {((stats.totalFees - stats.collectedFees) / 1000).toFixed(
+                      0,
+                    )}
+                    K
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/admin/fees"
+                className="mt-4 block text-center font-sans text-xs text-navy-700 hover:text-gold-600 transition-colors"
+              >
+                View Fee Details →
+              </Link>
             </div>
-            <div className="mb-3">
-              <div className="flex justify-between font-sans text-xs text-gray-500 mb-1">
-                <span>Collected</span>
-                <span>{stats.feeCollection}%</span>
-              </div>
-              <div className="h-2.5 bg-gray-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-navy-800 rounded-full transition-all"
-                  style={{ width: `${stats.feeCollection}%` }}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 mt-4">
-              <div className="bg-green-50 p-3 rounded-sm">
-                <p className="font-sans text-xs text-gray-500">Collected</p>
-                <p className="font-serif text-lg text-navy-900">
-                  GHS {(stats.collectedFees / 1000).toFixed(0)}K
-                </p>
-              </div>
-              <div className="bg-red-50 p-3 rounded-sm">
-                <p className="font-sans text-xs text-gray-500">Outstanding</p>
-                <p className="font-serif text-lg text-navy-900">
-                  GHS{" "}
-                  {((stats.totalFees - stats.collectedFees) / 1000).toFixed(0)}K
-                </p>
-              </div>
-            </div>
-            <Link
-              to="/admin/fees"
-              className="mt-4 block text-center font-sans text-xs text-navy-700 hover:text-gold-600 transition-colors"
-            >
-              View Fee Details →
-            </Link>
-          </div>
+          )}
 
           {/* Quick links */}
           <div className="dashboard-card">
@@ -171,30 +257,7 @@ const AdminDashboard = () => {
               Quick Actions
             </h3>
             <div className="grid grid-cols-2 gap-3">
-              {[
-                {
-                  label: "Add Student",
-                  path: "/admin/students/new",
-                  icon: Users,
-                },
-                {
-                  label: "Add Teacher",
-                  path: "/admin/teachers/new",
-                  icon: GraduationCap,
-                },
-                {
-                  label: "Post Notice",
-                  path: "/admin/announcements/new",
-                  icon: Bell,
-                },
-                { label: "Record Fees", path: "/admin/fees", icon: CreditCard },
-                {
-                  label: "Upload Results",
-                  path: "/admin/results",
-                  icon: BookOpen,
-                },
-                { label: "Add Event", path: "/admin/events", icon: Calendar },
-              ].map(({ label, path, icon: Icon }) => (
+              {quickLinks.map(({ label, path, icon: Icon }) => (
                 <Link
                   key={path}
                   to={path}
