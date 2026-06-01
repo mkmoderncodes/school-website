@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import { StatCard } from "../../components/common";
-import { ADMIN_NAV, TEACHER_NAV, USER_ROLES } from "../../constants";
+import { ADMIN_NAV, TEACHER_NAV } from "../../constants";
 import { useAuth } from "../../context/AuthContext";
 import { dashboardService } from "../../services/supabaseService";
 import { MOCK_BLOG_POSTS, MOCK_EVENTS } from "../../data/mockData";
@@ -28,7 +28,7 @@ const mockStats = {
 };
 
 const AdminDashboard = () => {
-  const { role, isTeacher } = useAuth();
+  const { isTeacher } = useAuth();
   const [stats, setStats] = useState(mockStats);
 
   useEffect(() => {
