@@ -1,11 +1,11 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { useInView } from 'react-intersection-observer';
-import { ArrowRight, ZoomIn } from 'lucide-react';
-import { MOCK_GALLERY } from '../../data/mockData';
+import React from "react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { useInView } from "react-intersection-observer";
+import { ArrowRight, ZoomIn } from "lucide-react";
+import { MOCK_GALLERY } from "../../data/mockData";
 
-const FadeIn = ({ children, delay = 0, className = '' }) => {
+const FadeIn = ({ children, delay = 0, className = "" }) => {
   const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.1 });
   return (
     <motion.div
@@ -32,7 +32,8 @@ const GalleryPreviewSection = () => {
               Campus Life
             </p>
             <h2 className="font-serif text-4xl md:text-5xl text-white leading-tight">
-              Life at <span className="text-gold-400 italic">Brightland</span>
+              Life at{" "}
+              <span className="text-gold-400 italic">Honeypot Academy</span>
             </h2>
             <div className="w-16 h-0.5 bg-gold-600 mt-4" />
           </FadeIn>
@@ -52,12 +53,12 @@ const GalleryPreviewSection = () => {
               <Link
                 to="/gallery"
                 className={`group relative overflow-hidden rounded-sm block ${
-                  i === 0 || i === 5 ? 'md:col-span-2 md:row-span-2' : ''
+                  i === 0 || i === 5 ? "md:col-span-2 md:row-span-2" : ""
                 }`}
               >
                 <div
                   className={`relative overflow-hidden ${
-                    i === 0 || i === 5 ? 'h-64 md:h-full min-h-[240px]' : 'h-44'
+                    i === 0 || i === 5 ? "h-64 md:h-full min-h-[240px]" : "h-44"
                   }`}
                 >
                   <img
@@ -73,8 +74,12 @@ const GalleryPreviewSection = () => {
                     />
                   </div>
                   <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-navy-950/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                    <p className="font-sans text-xs text-white truncate">{item.title}</p>
-                    <p className="font-sans text-xs text-gold-400 capitalize">{item.category}</p>
+                    <p className="font-sans text-xs text-white truncate">
+                      {item.title}
+                    </p>
+                    <p className="font-sans text-xs text-gold-400 capitalize">
+                      {item.category}
+                    </p>
                   </div>
                 </div>
               </Link>
@@ -84,7 +89,8 @@ const GalleryPreviewSection = () => {
 
         <FadeIn delay={0.3} className="text-center mt-10">
           <p className="font-sans text-sm text-gray-500">
-            Explore hundreds of photos from campus life, events, sports, and academics.
+            Explore hundreds of photos from campus life, events, sports, and
+            academics.
           </p>
         </FadeIn>
       </div>

@@ -1,5 +1,15 @@
-import React, { useState } from "react";
-import { Plus, Search, Edit, Trash2, Bell, Calendar } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  Bell,
+  Calendar,
+  RefreshCw,
+  Mail,
+  UserCheck,
+} from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import Table from "../../components/tables/Table";
 import Modal, { ConfirmModal } from "../../components/modals/Modal";
@@ -15,146 +25,132 @@ import {
 } from "../../services/supabaseService";
 import { useSearch, usePagination } from "../../hooks";
 import { formatDate } from "../../utils/helpers";
-import { MOCK_STAFF, MOCK_EVENTS } from "../../data/mockData";
+import { MOCK_EVENTS } from "../../data/mockData";
 import toast from "react-hot-toast";
-
-const MOCK_TEACHERS = MOCK_STAFF.map((s, i) => ({
-  ...s,
-  employee_id: `BLA-T-${String(i + 1).padStart(3, "0")}`,
-  subjects: ["Mathematics", "English", "Science", "ICT"][i % 4],
-  status: "active",
-}));
-
-const MOCK_ANNOUNCEMENTS = [
-  {
-    id: 1,
-    title: "Term 2 Reopening Date",
-    content:
-      "Students are to resume on Monday, 13th January 2025. Please ensure all fees are paid before resumption.",
-    audience: ["parents", "students"],
-    created_at: "2024-12-10",
-    priority: "high",
-  },
-  {
-    id: 2,
-    title: "Speech & Prize Giving Day",
-    content:
-      "Parents and guardians are cordially invited to the Annual Speech & Prize Giving Day on 28th March 2025.",
-    audience: ["parents"],
-    created_at: "2024-12-05",
-    priority: "medium",
-  },
-  {
-    id: 3,
-    title: "Staff Professional Development Day",
-    content:
-      "There will be no classes on Friday 17th January. Staff will be attending a professional development workshop.",
-    audience: ["parents", "students", "teachers"],
-    created_at: "2024-12-01",
-    priority: "medium",
-  },
-];
-
-const MOCK_TIMETABLE = [
-  {
-    id: 1,
-    day: "Monday",
-    period: 1,
-    subject: "Mathematics",
-    teacher: "Mr. Amponsah",
-    class: "JHS 3A",
-  },
-  {
-    id: 2,
-    day: "Monday",
-    period: 2,
-    subject: "English Language",
-    teacher: "Ms. Bonsu",
-    class: "JHS 3A",
-  },
-  {
-    id: 3,
-    day: "Monday",
-    period: 5,
-    subject: "Integrated Science",
-    teacher: "Ms. Frimpong",
-    class: "JHS 3A",
-  },
-  {
-    id: 4,
-    day: "Tuesday",
-    period: 1,
-    subject: "ICT",
-    teacher: "Mr. Acheampong",
-    class: "JHS 3A",
-  },
-  {
-    id: 5,
-    day: "Tuesday",
-    period: 3,
-    subject: "Social Studies",
-    teacher: "Mr. Amponsah",
-    class: "JHS 3A",
-  },
-];
 
 // ─── Admin Teachers ───────────────────────────────────────────────────────────
 export const AdminTeachers = () => {
-  const [teachers, setTeachers] = useState(MOCK_TEACHERS);
+  const [teachers, setTeachers] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [delTarget, setDelTarget] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
+  const [deleting, setDeleting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [successInfo, setSuccessInfo] = useState(null);
+
+  const EMPTY_FORM = {
     name: "",
     role: "",
     department: "",
     qualification: "",
     email: "",
     phone: "",
-  });
+  };
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  // ── Load ────────────────────────────────────────────────────────────────────
+  const loadTeachers = useCallback(async () => {
+    setLoadingData(true);
+    try {
+      const data = await teacherService.getAll();
+      setTeachers(data);
+    } catch (err) {
+      console.error("Load teachers error:", err);
+      toast.error("Failed to load teachers.");
+    } finally {
+      setLoadingData(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTeachers();
+  }, [loadTeachers]);
 
   const { query, setQuery, filtered } = useSearch(teachers, [
     "name",
     "role",
     "department",
+    "email",
   ]);
   const { currentPage, totalPages, currentItems, goToPage } = usePagination(
     filtered,
     10,
   );
 
-  const handleChange = (e) =>
-    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
-
+  // ── Submit ──────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (!form.name.trim()) {
+      toast.error("Full name is required.");
+      return;
+    }
+    if (!editing && !form.email.trim()) {
+      toast.error("Email address is required so the teacher can log in.");
+      return;
+    }
+
+    setSaving(true);
     try {
-      if (editing) await teacherService.update(editing.id, form);
-      else await teacherService.create(form);
-      toast.success(editing ? "Teacher updated." : "Teacher added.");
-      setShowForm(false);
-      setEditing(null);
-    } catch {
-      toast.error("Operation failed.");
+      if (editing) {
+        // Update existing record only
+        const updated = await teacherService.update(editing.id, form);
+        setTeachers((prev) =>
+          prev.map((t) =>
+            t.id === editing.id
+              ? {
+                  ...t,
+                  ...updated,
+                  name: updated.full_name || form.name,
+                  role: updated.role_title || form.role,
+                }
+              : t,
+          ),
+        );
+        toast.success("Teacher updated successfully.");
+        setShowForm(false);
+        setEditing(null);
+        setForm(EMPTY_FORM);
+      } else {
+        // Create new auth account + teacher record via Edge Function
+        const created = await teacherService.create(form);
+        setTeachers((prev) => [
+          {
+            ...created,
+            name: created.full_name || form.name,
+            role: created.role_title || form.role,
+          },
+          ...prev,
+        ]);
+        // Show success banner
+        setSuccessInfo({ name: form.name, email: form.email });
+        setShowForm(false);
+        setForm(EMPTY_FORM);
+      }
+    } catch (err) {
+      console.error("Save teacher error:", err);
+      toast.error(err.message || "Operation failed. Please try again.");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
+  // ── Delete ──────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
+    setDeleting(true);
     try {
       await teacherService.delete(delTarget.id);
-      setTeachers((p) => p.filter((t) => t.id !== delTarget.id));
+      setTeachers((prev) => prev.filter((t) => t.id !== delTarget.id));
       toast.success("Teacher removed.");
-    } catch {
-      toast.error("Delete failed.");
+    } catch (err) {
+      toast.error(err.message || "Failed to delete teacher.");
     } finally {
+      setDeleting(false);
       setDelTarget(null);
     }
   };
 
+  // ── Columns ─────────────────────────────────────────────────────────────────
   const columns = [
     {
       key: "name",
@@ -163,13 +159,15 @@ export const AdminTeachers = () => {
         <div className="flex items-center gap-3">
           <Avatar src={row.image} name={v} size="sm" />
           <div>
-            <p className="font-sans text-sm font-600 text-navy-900">{v}</p>
-            <p className="font-sans text-xs text-gray-400">{row.employee_id}</p>
+            <p className="font-sans text-sm font-semibold text-navy-900">{v}</p>
+            <p className="font-sans text-xs text-gray-400">
+              {row.email || row.employee_id}
+            </p>
           </div>
         </div>
       ),
     },
-    { key: "role", label: "Role" },
+    { key: "role", label: "Role / Position" },
     { key: "department", label: "Department" },
     { key: "qualification", label: "Qualification" },
     {
@@ -186,22 +184,22 @@ export const AdminTeachers = () => {
             onClick={() => {
               setEditing(row);
               setForm({
-                name: row.name,
-                role: row.role,
-                department: row.department,
-                qualification: row.qualification,
-                email: "",
-                phone: "",
+                name: row.name || row.full_name || "",
+                role: row.role || row.role_title || "",
+                department: row.department || "",
+                qualification: row.qualification || "",
+                email: row.email || "",
+                phone: row.phone || "",
               });
               setShowForm(true);
             }}
-            className="p-1.5 text-gray-400 hover:text-gold-600"
+            className="p-1.5 text-gray-400 hover:text-gold-600 transition-colors"
           >
             <Edit size={15} />
           </button>
           <button
             onClick={() => setDelTarget(row)}
-            className="p-1.5 text-gray-400 hover:text-red-500"
+            className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
           >
             <Trash2 size={15} />
           </button>
@@ -213,20 +211,68 @@ export const AdminTeachers = () => {
   return (
     <DashboardLayout navItems={ADMIN_NAV} role="admin" title="Teachers">
       <div className="space-y-5">
+        {/* Header */}
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl text-navy-900">
-            Teacher Management
-          </h2>
-          <Button
-            icon={<Plus size={16} />}
-            onClick={() => {
-              setEditing(null);
-              setShowForm(true);
-            }}
-          >
-            Add Teacher
-          </Button>
+          <div>
+            <h2 className="font-serif text-2xl text-navy-900">
+              Teacher Management
+            </h2>
+            <p className="font-sans text-sm text-gray-500">
+              {loadingData ? "Loading…" : `${teachers.length} staff members`}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={loadTeachers}
+              title="Refresh"
+              className="p-2 border border-gray-300 rounded-sm text-gray-500 hover:text-navy-700 hover:border-navy-700 transition-colors"
+            >
+              <RefreshCw
+                size={15}
+                className={loadingData ? "animate-spin" : ""}
+              />
+            </button>
+            <Button
+              icon={<Plus size={16} />}
+              onClick={() => {
+                setEditing(null);
+                setForm(EMPTY_FORM);
+                setShowForm(true);
+              }}
+            >
+              Add Teacher
+            </Button>
+          </div>
         </div>
+
+        {/* Success banner shown after a new teacher is created */}
+        {successInfo && (
+          <div className="bg-green-50 border border-green-200 rounded-sm p-4 flex items-start gap-3">
+            <UserCheck
+              size={20}
+              className="text-green-600 flex-shrink-0 mt-0.5"
+            />
+            <div className="flex-1">
+              <p className="font-sans text-sm font-semibold text-green-800">
+                Teacher account created successfully!
+              </p>
+              <p className="font-sans text-xs text-green-700 mt-1">
+                <strong>{successInfo.name}</strong> has been added to the
+                system. A password-setup email has been sent to{" "}
+                <strong>{successInfo.email}</strong>. They should check their
+                inbox (and spam folder) to set their password and log in.
+              </p>
+            </div>
+            <button
+              onClick={() => setSuccessInfo(null)}
+              className="text-green-400 hover:text-green-600 text-xl leading-none flex-shrink-0"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {/* Table */}
         <div className="dashboard-card">
           <div className="relative max-w-sm mb-5">
             <Search
@@ -236,96 +282,145 @@ export const AdminTeachers = () => {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search teachers..."
+              placeholder="Search teachers…"
               className="input-field pl-9 py-2 text-sm"
             />
           </div>
-          <Table columns={columns} data={currentItems} />
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={goToPage}
-          />
+          {loadingData ? (
+            <div className="text-center py-12 text-gray-400 font-sans text-sm">
+              Loading teachers…
+            </div>
+          ) : (
+            <>
+              <Table
+                columns={columns}
+                data={currentItems}
+                emptyMessage="No teachers found. Add your first teacher above."
+              />
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={goToPage}
+              />
+            </>
+          )}
         </div>
       </div>
+
+      {/* Add / Edit Modal */}
       <Modal
         isOpen={showForm}
         onClose={() => {
           setShowForm(false);
           setEditing(null);
+          setForm(EMPTY_FORM);
         }}
-        title={editing ? "Edit Teacher" : "Add Teacher"}
+        title={editing ? "Edit Teacher" : "Add New Teacher"}
         size="lg"
       >
         <form onSubmit={handleSubmit} className="p-6">
+          {/* Info banner — only for new teachers */}
+          {!editing && (
+            <div className="bg-blue-50 border border-blue-200 rounded-sm p-3 mb-5 flex items-start gap-2">
+              <Mail size={15} className="text-blue-500 flex-shrink-0 mt-0.5" />
+              <p className="font-sans text-xs text-blue-700">
+                A login account will be created for this teacher automatically.
+                They will receive a <strong>password-setup email</strong> so
+                they can log in to their dashboard right away.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
             <Input
               label="Full Name"
               name="name"
               value={form.name}
-              onChange={handleChange}
+              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
               required
+              placeholder="e.g. Mrs. Grace Osei"
+              className="md:col-span-2"
+            />
+            <Input
+              label="Email Address"
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, email: e.target.value }))
+              }
+              required={!editing}
+              placeholder="teacher@honeypotacademy.edu.gh"
+              hint={!editing ? "This will be their login email" : undefined}
               className="md:col-span-2"
             />
             <Input
               label="Role / Position"
               name="role"
               value={form.role}
-              onChange={handleChange}
+              onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))}
               required
+              placeholder="e.g. Class Teacher, Head of Department"
             />
             <Input
               label="Department"
               name="department"
               value={form.department}
-              onChange={handleChange}
-              required
+              onChange={(e) =>
+                setForm((p) => ({ ...p, department: e.target.value }))
+              }
+              placeholder="e.g. Mathematics, JHS"
             />
             <Input
               label="Qualification"
               name="qualification"
               value={form.qualification}
-              onChange={handleChange}
-              required
+              onChange={(e) =>
+                setForm((p) => ({ ...p, qualification: e.target.value }))
+              }
+              placeholder="e.g. B.Ed Mathematics"
               className="md:col-span-2"
             />
             <Input
-              label="Email"
-              name="email"
-              type="email"
-              value={form.email}
-              onChange={handleChange}
-            />
-            <Input
-              label="Phone"
+              label="Phone (optional)"
               name="phone"
               type="tel"
               value={form.phone}
-              onChange={handleChange}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, phone: e.target.value }))
+              }
+              placeholder="+233 XX XXX XXXX"
             />
           </div>
-          <div className="flex gap-3 justify-end">
+
+          <div className="flex gap-3 justify-end mt-4">
             <Button
               variant="ghost"
               type="button"
-              onClick={() => setShowForm(false)}
+              onClick={() => {
+                setShowForm(false);
+                setEditing(null);
+              }}
             >
               Cancel
             </Button>
-            <Button type="submit" loading={loading}>
-              {editing ? "Update" : "Add Teacher"}
+            <Button type="submit" loading={saving}>
+              {editing ? "Update Teacher" : "Add Teacher & Send Login Email"}
             </Button>
           </div>
         </form>
       </Modal>
+
+      {/* Delete confirm */}
       <ConfirmModal
         isOpen={!!delTarget}
         onClose={() => setDelTarget(null)}
         onConfirm={handleDelete}
+        loading={deleting}
         title="Remove Teacher"
         confirmLabel="Remove"
         confirmVariant="danger"
-        message={`Remove ${delTarget?.name} from the staff directory?`}
+        message={`Remove ${delTarget?.name} from the system? Their login account will also be removed.`}
       />
     </DashboardLayout>
   );
@@ -333,10 +428,11 @@ export const AdminTeachers = () => {
 
 // ─── Admin Announcements ──────────────────────────────────────────────────────
 export const AdminAnnouncements = () => {
-  const [notices, setNotices] = useState(MOCK_ANNOUNCEMENTS);
+  const [notices, setNotices] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [delTarget, setDelTarget] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     title: "",
     content: "",
@@ -344,33 +440,65 @@ export const AdminAnnouncements = () => {
     priority: "medium",
   });
 
+  const loadAnnouncements = useCallback(async () => {
+    setLoadingData(true);
+    try {
+      const data = await announcementsService.getAll();
+      setNotices(data);
+    } catch {
+      toast.error("Failed to load announcements.");
+    } finally {
+      setLoadingData(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAnnouncements();
+  }, [loadAnnouncements]);
+
   const handleChange = (e) =>
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (!form.title.trim() || !form.content.trim()) {
+      toast.error("Title and content are required.");
+      return;
+    }
+    setSaving(true);
     try {
-      await announcementsService.create({
+      const created = await announcementsService.create({
         ...form,
         audience: [form.audience],
         created_at: new Date().toISOString(),
       });
-      setNotices((p) => [
-        {
+      setNotices((prev) => [
+        created || {
           id: Date.now(),
           ...form,
           created_at: new Date().toISOString().split("T")[0],
         },
-        ...p,
+        ...prev,
       ]);
       toast.success("Announcement posted.");
       setShowForm(false);
       setForm({ title: "", content: "", audience: "all", priority: "medium" });
-    } catch {
-      toast.error("Failed to post announcement.");
+    } catch (err) {
+      toast.error(err.message || "Failed to post announcement.");
     } finally {
-      setLoading(false);
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      await announcementsService.delete(delTarget.id);
+      setNotices((prev) => prev.filter((n) => n.id !== delTarget.id));
+      toast.success("Announcement deleted.");
+    } catch {
+      toast.error("Failed to delete announcement.");
+    } finally {
+      setDelTarget(null);
     }
   };
 
@@ -378,60 +506,98 @@ export const AdminAnnouncements = () => {
     <DashboardLayout navItems={ADMIN_NAV} role="admin" title="Announcements">
       <div className="space-y-5">
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl text-navy-900">Announcements</h2>
-          <Button icon={<Bell size={16} />} onClick={() => setShowForm(true)}>
-            Post Announcement
-          </Button>
-        </div>
-        <div className="space-y-4">
-          {notices.map((notice) => (
-            <div
-              key={notice.id}
-              className={`dashboard-card border-l-4 ${notice.priority === "high" ? "border-l-red-500" : notice.priority === "medium" ? "border-l-gold-500" : "border-l-gray-300"}`}
+          <div>
+            <h2 className="font-serif text-2xl text-navy-900">Announcements</h2>
+            <p className="font-sans text-sm text-gray-500">
+              {loadingData ? "Loading…" : `${notices.length} announcements`}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={loadAnnouncements}
+              title="Refresh"
+              className="p-2 border border-gray-300 rounded-sm text-gray-500 hover:text-navy-700 hover:border-navy-700 transition-colors"
             >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-serif text-lg text-navy-900">
-                      {notice.title}
-                    </h3>
-                    <Badge
-                      variant={
-                        notice.priority === "high"
-                          ? "danger"
-                          : notice.priority === "medium"
-                            ? "warning"
-                            : "default"
-                      }
-                    >
-                      {notice.priority}
-                    </Badge>
-                  </div>
-                  <p className="font-sans text-sm text-gray-600 leading-relaxed mb-2">
-                    {notice.content}
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <span className="font-sans text-xs text-gray-400">
-                      {formatDate(notice.created_at)}
-                    </span>
-                    <span className="font-sans text-xs text-navy-600 bg-navy-50 px-2 py-0.5 rounded-full capitalize">
-                      {Array.isArray(notice.audience)
-                        ? notice.audience.join(", ")
-                        : notice.audience}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setDelTarget(notice)}
-                  className="p-2 text-gray-300 hover:text-red-500 flex-shrink-0"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            </div>
-          ))}
+              <RefreshCw
+                size={15}
+                className={loadingData ? "animate-spin" : ""}
+              />
+            </button>
+            <Button icon={<Bell size={16} />} onClick={() => setShowForm(true)}>
+              Post Announcement
+            </Button>
+          </div>
         </div>
+
+        {loadingData ? (
+          <div className="text-center py-12 text-gray-400 font-sans text-sm">
+            Loading announcements…
+          </div>
+        ) : notices.length === 0 ? (
+          <div className="dashboard-card text-center py-16">
+            <Bell size={36} className="text-gray-200 mx-auto mb-3" />
+            <p className="font-sans text-sm text-gray-400">
+              No announcements yet. Post your first one above.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {notices.map((notice) => (
+              <div
+                key={notice.id}
+                className={`dashboard-card border-l-4 ${
+                  notice.priority === "high"
+                    ? "border-l-red-500"
+                    : notice.priority === "medium"
+                      ? "border-l-gold-500"
+                      : "border-l-gray-300"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-serif text-lg text-navy-900">
+                        {notice.title}
+                      </h3>
+                      <Badge
+                        variant={
+                          notice.priority === "high"
+                            ? "danger"
+                            : notice.priority === "medium"
+                              ? "warning"
+                              : "default"
+                        }
+                      >
+                        {notice.priority}
+                      </Badge>
+                    </div>
+                    <p className="font-sans text-sm text-gray-600 leading-relaxed mb-2">
+                      {notice.content}
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <span className="font-sans text-xs text-gray-400">
+                        {formatDate(notice.created_at)}
+                      </span>
+                      <span className="font-sans text-xs text-navy-600 bg-navy-50 px-2 py-0.5 rounded-full capitalize">
+                        {Array.isArray(notice.audience)
+                          ? notice.audience.join(", ")
+                          : notice.audience}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setDelTarget(notice)}
+                    className="p-2 text-gray-300 hover:text-red-500 flex-shrink-0"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+
       <Modal
         isOpen={showForm}
         onClose={() => setShowForm(false)}
@@ -478,7 +644,7 @@ export const AdminAnnouncements = () => {
               ]}
             />
           </div>
-          <div className="flex gap-3 justify-end">
+          <div className="flex gap-3 justify-end mt-4">
             <Button
               variant="ghost"
               type="button"
@@ -486,20 +652,17 @@ export const AdminAnnouncements = () => {
             >
               Cancel
             </Button>
-            <Button type="submit" loading={loading}>
+            <Button type="submit" loading={saving}>
               Post Announcement
             </Button>
           </div>
         </form>
       </Modal>
+
       <ConfirmModal
         isOpen={!!delTarget}
         onClose={() => setDelTarget(null)}
-        onConfirm={() => {
-          setNotices((p) => p.filter((n) => n.id !== delTarget.id));
-          setDelTarget(null);
-          toast.success("Deleted.");
-        }}
+        onConfirm={handleDelete}
         title="Delete Announcement"
         confirmLabel="Delete"
         confirmVariant="danger"
@@ -511,11 +674,14 @@ export const AdminAnnouncements = () => {
 
 // ─── Admin Events ─────────────────────────────────────────────────────────────
 export const AdminEvents = () => {
-  const [events, setEvents] = useState(MOCK_EVENTS);
+  const [events, setEvents] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
+  const [delTarget, setDelTarget] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  const EMPTY_FORM = {
     title: "",
     date: "",
     time: "",
@@ -523,24 +689,66 @@ export const AdminEvents = () => {
     category: "academic",
     description: "",
     image: "",
-  });
+  };
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  const loadEvents = useCallback(async () => {
+    setLoadingData(true);
+    try {
+      const data = await eventsService.getAll();
+      setEvents(data.length > 0 ? data : MOCK_EVENTS);
+    } catch {
+      setEvents(MOCK_EVENTS);
+    } finally {
+      setLoadingData(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadEvents();
+  }, [loadEvents]);
 
   const handleChange = (e) =>
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (!form.title.trim() || !form.date) {
+      toast.error("Title and date are required.");
+      return;
+    }
+    setSaving(true);
     try {
-      if (editing) await eventsService.update(editing.id, form);
-      else await eventsService.create(form);
-      toast.success(editing ? "Event updated." : "Event created.");
+      if (editing) {
+        const updated = await eventsService.update(editing.id, form);
+        setEvents((prev) =>
+          prev.map((ev) =>
+            ev.id === editing.id ? updated || { ...editing, ...form } : ev,
+          ),
+        );
+        toast.success("Event updated.");
+      } else {
+        const created = await eventsService.create(form);
+        setEvents((prev) => [...prev, created || { id: Date.now(), ...form }]);
+        toast.success("Event created.");
+      }
       setShowForm(false);
       setEditing(null);
-    } catch {
-      toast.error("Failed to save event.");
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      toast.error(err.message || "Failed to save event.");
     } finally {
-      setLoading(false);
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (event) => {
+    try {
+      await eventsService.delete(event.id);
+      setEvents((prev) => prev.filter((e) => e.id !== event.id));
+      toast.success("Event removed.");
+    } catch {
+      toast.error("Failed to delete event.");
     }
   };
 
@@ -548,30 +756,54 @@ export const AdminEvents = () => {
     <DashboardLayout navItems={ADMIN_NAV} role="admin" title="Events">
       <div className="space-y-5">
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl text-navy-900">
-            Events Management
-          </h2>
-          <Button
-            icon={<Calendar size={16} />}
-            onClick={() => {
-              setEditing(null);
-              setShowForm(true);
-            }}
-          >
-            Add Event
-          </Button>
+          <div>
+            <h2 className="font-serif text-2xl text-navy-900">
+              Events Management
+            </h2>
+            <p className="font-sans text-sm text-gray-500">
+              {loadingData ? "Loading…" : `${events.length} events`}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={loadEvents}
+              title="Refresh"
+              className="p-2 border border-gray-300 rounded-sm text-gray-500 hover:text-navy-700 hover:border-navy-700 transition-colors"
+            >
+              <RefreshCw
+                size={15}
+                className={loadingData ? "animate-spin" : ""}
+              />
+            </button>
+            <Button
+              icon={<Calendar size={16} />}
+              onClick={() => {
+                setEditing(null);
+                setForm(EMPTY_FORM);
+                setShowForm(true);
+              }}
+            >
+              Add Event
+            </Button>
+          </div>
         </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {events.map((event) => (
             <div
               key={event.id}
               className="dashboard-card hover:shadow-md transition-shadow"
             >
-              <img
-                src={event.image}
-                alt={event.title}
-                className="w-full h-32 object-cover rounded-sm mb-3"
-              />
+              {event.image && (
+                <img
+                  src={event.image}
+                  alt={event.title}
+                  className="w-full h-32 object-cover rounded-sm mb-3"
+                  onError={(e) => {
+                    e.target.style.display = "none";
+                  }}
+                />
+              )}
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-sans text-xs text-gold-600 uppercase tracking-wide capitalize">
@@ -591,7 +823,7 @@ export const AdminEvents = () => {
                   <button
                     onClick={() => {
                       setEditing(event);
-                      setForm(event);
+                      setForm({ ...EMPTY_FORM, ...event });
                       setShowForm(true);
                     }}
                     className="p-1.5 text-gray-400 hover:text-gold-600"
@@ -599,10 +831,7 @@ export const AdminEvents = () => {
                     <Edit size={14} />
                   </button>
                   <button
-                    onClick={() => {
-                      setEvents((p) => p.filter((e) => e.id !== event.id));
-                      toast.success("Event removed.");
-                    }}
+                    onClick={() => setDelTarget(event)}
                     className="p-1.5 text-gray-400 hover:text-red-500"
                   >
                     <Trash2 size={14} />
@@ -613,6 +842,7 @@ export const AdminEvents = () => {
           ))}
         </div>
       </div>
+
       <Modal
         isOpen={showForm}
         onClose={() => {
@@ -673,7 +903,7 @@ export const AdminEvents = () => {
             name="image"
             value={form.image}
             onChange={handleChange}
-            placeholder="https://..."
+            placeholder="https://…"
           />
           <Textarea
             label="Description"
@@ -683,7 +913,7 @@ export const AdminEvents = () => {
             rows={3}
             required
           />
-          <div className="flex gap-3 justify-end">
+          <div className="flex gap-3 justify-end mt-4">
             <Button
               variant="ghost"
               type="button"
@@ -691,17 +921,73 @@ export const AdminEvents = () => {
             >
               Cancel
             </Button>
-            <Button type="submit" loading={loading}>
+            <Button type="submit" loading={saving}>
               {editing ? "Update Event" : "Add Event"}
             </Button>
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={!!delTarget}
+        onClose={() => setDelTarget(null)}
+        onConfirm={() => {
+          handleDelete(delTarget);
+          setDelTarget(null);
+        }}
+        title="Remove Event"
+        confirmLabel="Remove"
+        confirmVariant="danger"
+        message={`Remove "${delTarget?.title}"?`}
+      />
     </DashboardLayout>
   );
 };
 
 // ─── Admin Timetable ──────────────────────────────────────────────────────────
+const MOCK_TIMETABLE = [
+  {
+    id: 1,
+    day: "Monday",
+    period: 1,
+    subject: "Mathematics",
+    teacher: "Mr. Amponsah",
+    class: "JHS 3A",
+  },
+  {
+    id: 2,
+    day: "Monday",
+    period: 2,
+    subject: "English Language",
+    teacher: "Ms. Bonsu",
+    class: "JHS 3A",
+  },
+  {
+    id: 3,
+    day: "Monday",
+    period: 5,
+    subject: "Integrated Science",
+    teacher: "Ms. Frimpong",
+    class: "JHS 3A",
+  },
+  {
+    id: 4,
+    day: "Tuesday",
+    period: 1,
+    subject: "ICT",
+    teacher: "Mr. Acheampong",
+    class: "JHS 3A",
+  },
+  {
+    id: 5,
+    day: "Tuesday",
+    period: 3,
+    subject: "Social Studies",
+    teacher: "Mr. Amponsah",
+    class: "JHS 3A",
+  },
+];
+
 export const AdminTimetable = () => {
   const [selectedClass, setSelectedClass] = useState("JHS 3A");
   const classes = ["JHS 3A", "JHS 2B", "JHS 1A", "Primary 6A", "Primary 5B"];
@@ -717,13 +1003,17 @@ export const AdminTimetable = () => {
       <div className="space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="font-serif text-2xl text-navy-900">Class Timetable</h2>
-          <Select
-            name="class"
+          <select
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
-            className="mb-0 w-40"
-            options={classes.map((c) => ({ value: c, label: c }))}
-          />
+            className="input-field mb-0 w-40 text-sm py-2"
+          >
+            {classes.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="dashboard-card overflow-x-auto">
           <table className="w-full border-collapse min-w-[700px]">
@@ -745,7 +1035,7 @@ export const AdminTimetable = () => {
                 >
                   <td className="table-cell">
                     <div>
-                      <p className="font-sans text-xs font-600 text-navy-800">
+                      <p className="font-sans text-xs font-semibold text-navy-800">
                         {period.label}
                       </p>
                       <p className="font-sans text-xs text-gray-400">
@@ -763,7 +1053,7 @@ export const AdminTimetable = () => {
                           </span>
                         ) : entry ? (
                           <div className="bg-navy-50 border border-navy-200 px-2 py-1.5 rounded-sm">
-                            <p className="font-sans text-xs font-600 text-navy-900">
+                            <p className="font-sans text-xs font-semibold text-navy-900">
                               {entry.subject}
                             </p>
                             <p className="font-sans text-xs text-gray-400">

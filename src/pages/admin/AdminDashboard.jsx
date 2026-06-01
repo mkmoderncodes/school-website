@@ -76,7 +76,7 @@ const AdminDashboard = () => {
               Good morning, Administrator
             </h2>
             <p className="font-sans text-sm text-gray-400">
-              Here's what's happening at Brightland Academy today.
+              Here's what's happening at Honeypot Academy today.
             </p>
           </div>
           <div className="flex gap-3">

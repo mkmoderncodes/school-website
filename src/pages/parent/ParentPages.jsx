@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   CalendarCheck,
@@ -10,7 +10,7 @@ import {
   CheckCircle,
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
-import { StatCard, Badge } from "../../components/common";
+import { StatCard, Badge, Spinner } from "../../components/common";
 import Table from "../../components/tables/Table";
 import { PARENT_NAV, DAYS_OF_WEEK, PERIODS } from "../../constants";
 import {
@@ -20,205 +20,16 @@ import {
   getGrade,
 } from "../../utils/helpers";
 import { useAuth } from "../../context/AuthContext";
+import {
+  useParentChildren,
+  useChildAttendance,
+  useChildResults,
+  useChildFees,
+  useChildHomework,
+  useSchoolNotices,
+} from "../../hooks/useParentPortal";
 
-// ─── Mock data scoped to parent ───────────────────────────────────────────────
-const MOCK_CHILDREN = [
-  {
-    id: "c1",
-    name: "Kwame Asante Jr.",
-    class: "JHS 3A",
-    studentId: "BLA-2024-0101",
-    avatar: null,
-  },
-  {
-    id: "c2",
-    name: "Akua Asante",
-    class: "Primary 5B",
-    studentId: "BLA-2024-0102",
-    avatar: null,
-  },
-];
-
-const MOCK_ATTENDANCE = [
-  { id: 1, date: "2024-11-25", status: "present", subject: "All Day" },
-  { id: 2, date: "2024-11-22", status: "present", subject: "All Day" },
-  {
-    id: 3,
-    date: "2024-11-21",
-    status: "absent",
-    subject: "All Day",
-    reason: "Sick",
-  },
-  { id: 4, date: "2024-11-20", status: "present", subject: "All Day" },
-  { id: 5, date: "2024-11-19", status: "present", subject: "All Day" },
-  { id: 6, date: "2024-11-18", status: "late", subject: "All Day" },
-  { id: 7, date: "2024-11-15", status: "present", subject: "All Day" },
-];
-
-const MOCK_RESULTS = [
-  {
-    id: 1,
-    subject: "Mathematics",
-    classScore: 28,
-    examScore: 58,
-    total: 86,
-    term: "Term 1",
-    year: "2024",
-  },
-  {
-    id: 2,
-    subject: "English Language",
-    classScore: 25,
-    examScore: 55,
-    total: 80,
-    term: "Term 1",
-    year: "2024",
-  },
-  {
-    id: 3,
-    subject: "Integrated Science",
-    classScore: 30,
-    examScore: 60,
-    total: 90,
-    term: "Term 1",
-    year: "2024",
-  },
-  {
-    id: 4,
-    subject: "Social Studies",
-    classScore: 22,
-    examScore: 52,
-    total: 74,
-    term: "Term 1",
-    year: "2024",
-  },
-  {
-    id: 5,
-    subject: "ICT",
-    classScore: 27,
-    examScore: 56,
-    total: 83,
-    term: "Term 1",
-    year: "2024",
-  },
-  {
-    id: 6,
-    subject: "French",
-    classScore: 18,
-    examScore: 45,
-    total: 63,
-    term: "Term 1",
-    year: "2024",
-  },
-  {
-    id: 7,
-    subject: "RME",
-    classScore: 24,
-    examScore: 54,
-    total: 78,
-    term: "Term 1",
-    year: "2024",
-  },
-];
-
-const MOCK_FEES_PARENT = [
-  {
-    id: 1,
-    description: "Tuition Fee – Term 2",
-    amount: 2500,
-    status: "paid",
-    paid_date: "2024-09-05",
-    term: "Term 2",
-  },
-  {
-    id: 2,
-    description: "Activity Fee – Term 2",
-    amount: 500,
-    status: "paid",
-    paid_date: "2024-09-05",
-    term: "Term 2",
-  },
-  {
-    id: 3,
-    description: "Development Levy – Term 2",
-    amount: 300,
-    status: "unpaid",
-    due_date: "2025-01-15",
-    term: "Term 2",
-  },
-  {
-    id: 4,
-    description: "Bus Fee – Term 2",
-    amount: 800,
-    status: "partial",
-    amount_paid: 400,
-    due_date: "2025-01-15",
-    term: "Term 2",
-  },
-];
-
-const MOCK_HOMEWORK = [
-  {
-    id: 1,
-    subject: "Mathematics",
-    title: "Quadratic Equations – Exercise 4",
-    dueDate: "2024-12-10",
-    status: "pending",
-    teacher: "Mr. Amponsah",
-  },
-  {
-    id: 2,
-    subject: "English Language",
-    title: "Essay: My Future Career Goals",
-    dueDate: "2024-12-08",
-    status: "submitted",
-    teacher: "Ms. Bonsu",
-  },
-  {
-    id: 3,
-    subject: "Integrated Science",
-    title: "Lab Report: Osmosis Experiment",
-    dueDate: "2024-12-12",
-    status: "pending",
-    teacher: "Ms. Frimpong",
-  },
-  {
-    id: 4,
-    subject: "Social Studies",
-    title: "Map Work – West African Countries",
-    dueDate: "2024-12-05",
-    status: "overdue",
-    teacher: "Mr. Quaye",
-  },
-];
-
-const MOCK_NOTICES = [
-  {
-    id: 1,
-    title: "Term 2 Reopening Date",
-    content:
-      "Students are to resume on Monday, 13th January 2025. All fees must be cleared before resumption.",
-    date: "2024-12-10",
-    priority: "high",
-  },
-  {
-    id: 2,
-    title: "Speech & Prize Giving Day – 28th March 2025",
-    content:
-      "You are cordially invited to attend the Annual Speech & Prize Giving Day. Venue: School Auditorium. Time: 10:00 AM.",
-    date: "2024-12-05",
-    priority: "medium",
-  },
-  {
-    id: 3,
-    title: "End of Term Examinations",
-    content:
-      "End of Term 1 examinations will commence from 2nd December to 13th December 2024. Please ensure students are adequately prepared.",
-    date: "2024-11-25",
-    priority: "medium",
-  },
-];
-
+// ─── Timetable mock (no live timetable hook needed for parents) ───────────────
 const MOCK_TIMETABLE_PARENT = [
   { day: "Monday", period: 1, subject: "Mathematics" },
   { day: "Monday", period: 2, subject: "English Language" },
@@ -242,51 +53,137 @@ const MOCK_TIMETABLE_PARENT = [
   { day: "Friday", period: 6, subject: "Social Studies" },
 ];
 
-// ─── Child Selector ───────────────────────────────────────────────────────────
-const ChildSelector = ({ selected, onSelect }) => (
-  <div className="flex gap-3 mb-6">
-    {MOCK_CHILDREN.map((child) => (
-      <button
-        key={child.id}
-        onClick={() => onSelect(child)}
-        className={`flex items-center gap-3 px-4 py-3 rounded-sm border transition-all ${selected?.id === child.id ? "bg-navy-900 text-white border-navy-900" : "bg-white border-gray-200 text-navy-800 hover:border-navy-400"}`}
-      >
-        <div
-          className={`w-8 h-8 rounded-full flex items-center justify-center font-serif text-sm font-600 ${selected?.id === child.id ? "bg-white/20 text-white" : "bg-navy-100 text-navy-800"}`}
+// ─── Normalise result row so Table works with both mock and live data ─────────
+const normaliseResult = (r) => ({
+  id: r.id,
+  subject: r.subject_name || r.subject || "—",
+  classScore: r.class_score ?? r.classScore ?? 0,
+  examScore: r.exam_score ?? r.examScore ?? 0,
+  total: r.total_score ?? r.total ?? 0,
+  term: r.term,
+});
+
+// ─── Normalise attendance row ─────────────────────────────────────────────────
+const normaliseAttendance = (a) => ({
+  id: a.id,
+  date: a.date,
+  status: a.status,
+  reason: a.reason || null,
+});
+
+// ─── Normalise fee row ────────────────────────────────────────────────────────
+const normaliseFee = (f) => ({
+  id: f.id,
+  description: f.description || f.fee_type || "—",
+  term: f.term,
+  amount: f.amount,
+  amount_paid: f.amount_paid || 0,
+  status: f.status,
+  paid_date: f.paid_date || null,
+  due_date: f.due_date || null,
+});
+
+// ─── ChildSelector ────────────────────────────────────────────────────────────
+const ChildSelector = ({ children, loading, selected, onSelect }) => {
+  if (loading) {
+    return (
+      <div className="flex items-center gap-3 mb-6">
+        <Spinner size="sm" />
+        <span className="font-sans text-sm text-gray-400">
+          Loading children…
+        </span>
+      </div>
+    );
+  }
+
+  if (!children || children.length === 0) {
+    return (
+      <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-sm">
+        <p className="font-sans text-sm font-semibold text-amber-800 mb-1">
+          No children linked to your account
+        </p>
+        <p className="font-sans text-xs text-amber-700">
+          Please contact the school administration to link your child's record
+          to your account. Once linked, their details will appear here
+          automatically.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap gap-3 mb-6">
+      {children.map((child) => (
+        <button
+          key={child.id}
+          onClick={() => onSelect(child)}
+          className={`flex items-center gap-3 px-4 py-3 rounded-sm border transition-all ${
+            selected?.id === child.id
+              ? "bg-navy-900 text-white border-navy-900"
+              : "bg-white border-gray-200 text-navy-800 hover:border-navy-400"
+          }`}
         >
-          {child.name[0]}
-        </div>
-        <div className="text-left">
-          <p className="font-sans text-sm font-600">{child.name}</p>
-          <p
-            className={`font-sans text-xs ${selected?.id === child.id ? "text-gray-300" : "text-gray-500"}`}
+          <div
+            className={`w-8 h-8 rounded-full flex items-center justify-center font-serif text-sm font-semibold ${
+              selected?.id === child.id
+                ? "bg-white/20 text-white"
+                : "bg-navy-100 text-navy-800"
+            }`}
           >
-            {child.class}
-          </p>
-        </div>
-      </button>
-    ))}
-  </div>
-);
+            {(child.name || "U")[0]}
+          </div>
+          <div className="text-left">
+            <p className="font-sans text-sm font-semibold">{child.name}</p>
+            <p
+              className={`font-sans text-xs ${selected?.id === child.id ? "text-gray-300" : "text-gray-500"}`}
+            >
+              {child.class_name || child.class}
+            </p>
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+};
 
 // ─── Parent Dashboard ─────────────────────────────────────────────────────────
 export const ParentDashboard = () => {
-  const [selectedChild, setSelectedChild] = useState(MOCK_CHILDREN[0]);
   const { profile } = useAuth();
+  const { children, loading: childrenLoading } = useParentChildren();
+  const [selectedChild, setSelectedChild] = useState(null);
 
-  const attendancePct = Math.round(
-    (MOCK_ATTENDANCE.filter((a) => a.status === "present").length /
-      MOCK_ATTENDANCE.length) *
-      100,
-  );
-  const avgScore = Math.round(
-    MOCK_RESULTS.reduce((s, r) => s + r.total, 0) / MOCK_RESULTS.length,
-  );
-  const unpaidFees = MOCK_FEES_PARENT.filter((f) => f.status !== "paid").reduce(
-    (s, f) => s + (f.amount - (f.amount_paid || 0)),
-    0,
-  );
-  const pendingHW = MOCK_HOMEWORK.filter(
+  // Select first child once loaded
+  useEffect(() => {
+    if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
+  }, [children, selectedChild]);
+
+  const childId = selectedChild?.id;
+  const { records: attendance } = useChildAttendance(childId);
+  const { results } = useChildResults(childId);
+  const { fees } = useChildFees(childId);
+  const { homework } = useChildHomework(childId);
+  const { notices } = useSchoolNotices();
+
+  const normResults = results.map(normaliseResult);
+  const normAttendance = attendance.map(normaliseAttendance);
+  const normFees = fees.map(normaliseFee);
+
+  const attendancePct = normAttendance.length
+    ? Math.round(
+        (normAttendance.filter((a) => a.status === "present").length /
+          normAttendance.length) *
+          100,
+      )
+    : 0;
+  const avgScore = normResults.length
+    ? Math.round(
+        normResults.reduce((s, r) => s + r.total, 0) / normResults.length,
+      )
+    : 0;
+  const unpaidFees = normFees
+    .filter((f) => f.status !== "paid")
+    .reduce((s, f) => s + (f.amount - (f.amount_paid || 0)), 0);
+  const pendingHW = homework.filter(
     (h) => h.status === "pending" || h.status === "overdue",
   ).length;
 
@@ -299,198 +196,218 @@ export const ParentDashboard = () => {
           </h2>
           <p className="font-sans text-sm text-gray-400">
             Here is an overview of your{" "}
-            {MOCK_CHILDREN.length > 1 ? "children's" : "child's"} academic
-            progress.
+            {children.length > 1 ? "children's" : "child's"} academic progress.
           </p>
         </div>
 
-        <ChildSelector selected={selectedChild} onSelect={setSelectedChild} />
+        <ChildSelector
+          children={children}
+          loading={childrenLoading}
+          selected={selectedChild}
+          onSelect={setSelectedChild}
+        />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            label="Attendance Rate"
-            value={`${attendancePct}%`}
-            icon={<CalendarCheck size={20} />}
-            color="green"
-          />
-          <StatCard
-            label="Average Score"
-            value={`${avgScore}%`}
-            icon={<BarChart2 size={20} />}
-            color="navy"
-          />
-          <StatCard
-            label="Outstanding Fees"
-            value={formatCurrency(unpaidFees)}
-            icon={<CreditCard size={20} />}
-            color="gold"
-          />
-          <StatCard
-            label="Pending Tasks"
-            value={pendingHW}
-            icon={<BookOpen size={20} />}
-            color="blue"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recent results */}
-          <div className="dashboard-card">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-serif text-lg text-navy-900">
-                Recent Results
-              </h3>
-              <Link
-                to="/parent/results"
-                className="font-sans text-xs text-navy-700 hover:text-gold-600"
-              >
-                View All →
-              </Link>
+        {selectedChild && (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatCard
+                label="Attendance Rate"
+                value={`${attendancePct}%`}
+                icon={<CalendarCheck size={20} />}
+                color="green"
+              />
+              <StatCard
+                label="Average Score"
+                value={`${avgScore}%`}
+                icon={<BarChart2 size={20} />}
+                color="navy"
+              />
+              <StatCard
+                label="Outstanding Fees"
+                value={formatCurrency(unpaidFees)}
+                icon={<CreditCard size={20} />}
+                color="gold"
+              />
+              <StatCard
+                label="Pending Tasks"
+                value={pendingHW}
+                icon={<BookOpen size={20} />}
+                color="blue"
+              />
             </div>
-            <div className="space-y-3">
-              {MOCK_RESULTS.slice(0, 5).map((r) => {
-                const grade = getGrade(r.total);
-                return (
-                  <div
-                    key={r.id}
-                    className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Recent results */}
+              <div className="dashboard-card">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-serif text-lg text-navy-900">
+                    Recent Results
+                  </h3>
+                  <Link
+                    to="/parent/results"
+                    className="font-sans text-xs text-navy-700 hover:text-gold-600"
                   >
-                    <span className="font-sans text-sm text-navy-800">
-                      {r.subject}
-                    </span>
-                    <div className="flex items-center gap-3">
-                      <span className="font-sans text-sm font-600 text-navy-900">
-                        {r.total}%
-                      </span>
+                    View All →
+                  </Link>
+                </div>
+                <div className="space-y-3">
+                  {normResults.slice(0, 5).map((r) => {
+                    const grade = getGrade(r.total);
+                    return (
+                      <div
+                        key={r.id}
+                        className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
+                      >
+                        <span className="font-sans text-sm text-navy-800">
+                          {r.subject}
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <span className="font-sans text-sm font-semibold text-navy-900">
+                            {r.total}%
+                          </span>
+                          <Badge
+                            variant={
+                              r.total >= 70
+                                ? "success"
+                                : r.total >= 50
+                                  ? "warning"
+                                  : "danger"
+                            }
+                          >
+                            {grade.grade}
+                          </Badge>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {normResults.length === 0 && (
+                    <p className="font-sans text-xs text-gray-400 text-center py-4">
+                      No results recorded yet.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Notices */}
+              <div className="dashboard-card">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-serif text-lg text-navy-900">
+                    Latest Notices
+                  </h3>
+                  <Link
+                    to="/parent/notices"
+                    className="font-sans text-xs text-navy-700 hover:text-gold-600"
+                  >
+                    View All →
+                  </Link>
+                </div>
+                <div className="space-y-3">
+                  {notices.slice(0, 3).map((n) => (
+                    <div
+                      key={n.id}
+                      className={`p-3 rounded-sm border-l-4 ${n.priority === "high" ? "bg-red-50 border-l-red-400" : "bg-yellow-50 border-l-yellow-400"}`}
+                    >
+                      <p className="font-sans text-sm font-semibold text-navy-900">
+                        {n.title}
+                      </p>
+                      <p className="font-sans text-xs text-gray-500 mt-0.5">
+                        {formatDate(n.date)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Homework */}
+              <div className="dashboard-card">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-serif text-lg text-navy-900">
+                    Homework & Assignments
+                  </h3>
+                  <Link
+                    to="/parent/homework"
+                    className="font-sans text-xs text-navy-700 hover:text-gold-600"
+                  >
+                    View All →
+                  </Link>
+                </div>
+                <div className="space-y-3">
+                  {homework.map((hw) => (
+                    <div
+                      key={hw.id}
+                      className="flex items-start justify-between gap-3 py-2 border-b border-gray-100 last:border-0"
+                    >
+                      <div>
+                        <p className="font-sans text-xs font-semibold text-navy-900">
+                          {hw.title}
+                        </p>
+                        <p className="font-sans text-xs text-gray-400">
+                          {hw.subject} · Due: {formatDate(hw.dueDate)}
+                        </p>
+                      </div>
                       <Badge
                         variant={
-                          r.total >= 70
+                          hw.status === "submitted"
                             ? "success"
-                            : r.total >= 50
-                              ? "warning"
-                              : "danger"
+                            : hw.status === "overdue"
+                              ? "danger"
+                              : "warning"
                         }
                       >
-                        {grade.grade}
+                        {hw.status}
                       </Badge>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Notices */}
-          <div className="dashboard-card">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-serif text-lg text-navy-900">
-                Latest Notices
-              </h3>
-              <Link
-                to="/parent/notices"
-                className="font-sans text-xs text-navy-700 hover:text-gold-600"
-              >
-                View All →
-              </Link>
-            </div>
-            <div className="space-y-3">
-              {MOCK_NOTICES.map((n) => (
-                <div
-                  key={n.id}
-                  className={`p-3 rounded-sm border-l-4 ${n.priority === "high" ? "bg-red-50 border-l-red-400" : "bg-yellow-50 border-l-yellow-400"}`}
-                >
-                  <p className="font-sans text-sm font-600 text-navy-900">
-                    {n.title}
-                  </p>
-                  <p className="font-sans text-xs text-gray-500 mt-0.5">
-                    {formatDate(n.date)}
-                  </p>
+                  ))}
+                  {homework.length === 0 && (
+                    <p className="font-sans text-xs text-gray-400 text-center py-4">
+                      No assignments yet.
+                    </p>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
 
-          {/* Homework */}
-          <div className="dashboard-card">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-serif text-lg text-navy-900">
-                Homework & Assignments
-              </h3>
-              <Link
-                to="/parent/homework"
-                className="font-sans text-xs text-navy-700 hover:text-gold-600"
-              >
-                View All →
-              </Link>
-            </div>
-            <div className="space-y-3">
-              {MOCK_HOMEWORK.map((hw) => (
-                <div
-                  key={hw.id}
-                  className="flex items-start justify-between gap-3 py-2 border-b border-gray-100 last:border-0"
-                >
-                  <div>
-                    <p className="font-sans text-xs font-600 text-navy-900">
-                      {hw.title}
-                    </p>
-                    <p className="font-sans text-xs text-gray-400">
-                      {hw.subject} · Due: {formatDate(hw.dueDate)}
-                    </p>
-                  </div>
-                  <Badge
-                    variant={
-                      hw.status === "submitted"
-                        ? "success"
-                        : hw.status === "overdue"
-                          ? "danger"
-                          : "warning"
-                    }
+              {/* Fee summary */}
+              <div className="dashboard-card">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-serif text-lg text-navy-900">
+                    Fee Summary
+                  </h3>
+                  <Link
+                    to="/parent/fees"
+                    className="font-sans text-xs text-navy-700 hover:text-gold-600"
                   >
-                    {hw.status}
-                  </Badge>
+                    View All →
+                  </Link>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Fee summary */}
-          <div className="dashboard-card">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-serif text-lg text-navy-900">Fee Summary</h3>
-              <Link
-                to="/parent/fees"
-                className="font-sans text-xs text-navy-700 hover:text-gold-600"
-              >
-                View All →
-              </Link>
-            </div>
-            <div className="space-y-3">
-              {MOCK_FEES_PARENT.map((fee) => (
-                <div
-                  key={fee.id}
-                  className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
-                >
-                  <div>
-                    <p className="font-sans text-xs font-600 text-navy-800">
-                      {fee.description}
-                    </p>
-                    <p className="font-sans text-xs text-gray-400">
-                      {fee.term}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-sans text-xs font-600 text-navy-900">
-                      {formatCurrency(fee.amount)}
-                    </p>
-                    <Badge className={getPaymentStatusColor(fee.status)}>
-                      {fee.status}
-                    </Badge>
-                  </div>
+                <div className="space-y-3">
+                  {normFees.map((fee) => (
+                    <div
+                      key={fee.id}
+                      className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
+                    >
+                      <div>
+                        <p className="font-sans text-xs font-semibold text-navy-800">
+                          {fee.description}
+                        </p>
+                        <p className="font-sans text-xs text-gray-400">
+                          {fee.term}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-sans text-xs font-semibold text-navy-900">
+                          {formatCurrency(fee.amount)}
+                        </p>
+                        <Badge className={getPaymentStatusColor(fee.status)}>
+                          {fee.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
       </div>
     </DashboardLayout>
   );
@@ -498,11 +415,24 @@ export const ParentDashboard = () => {
 
 // ─── Parent Attendance ────────────────────────────────────────────────────────
 export const ParentAttendance = () => {
-  const [selectedChild, setSelectedChild] = useState(MOCK_CHILDREN[0]);
-  const present = MOCK_ATTENDANCE.filter((a) => a.status === "present").length;
-  const absent = MOCK_ATTENDANCE.filter((a) => a.status === "absent").length;
-  const late = MOCK_ATTENDANCE.filter((a) => a.status === "late").length;
-  const pct = Math.round((present / MOCK_ATTENDANCE.length) * 100);
+  const { children, loading: childrenLoading } = useParentChildren();
+  const [selectedChild, setSelectedChild] = useState(null);
+
+  useEffect(() => {
+    if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
+  }, [children, selectedChild]);
+
+  const { records: rawAttendance, loading: attLoading } = useChildAttendance(
+    selectedChild?.id,
+  );
+  const attendance = rawAttendance.map(normaliseAttendance);
+
+  const present = attendance.filter((a) => a.status === "present").length;
+  const absent = attendance.filter((a) => a.status === "absent").length;
+  const late = attendance.filter((a) => a.status === "late").length;
+  const pct = attendance.length
+    ? Math.round((present / attendance.length) * 100)
+    : 0;
 
   const columns = [
     { key: "date", label: "Date", render: (v) => formatDate(v) },
@@ -527,41 +457,59 @@ export const ParentAttendance = () => {
     <DashboardLayout navItems={PARENT_NAV} role="parent" title="Attendance">
       <div className="space-y-6">
         <h2 className="font-serif text-2xl text-navy-900">Attendance Record</h2>
-        <ChildSelector selected={selectedChild} onSelect={setSelectedChild} />
+        <ChildSelector
+          children={children}
+          loading={childrenLoading}
+          selected={selectedChild}
+          onSelect={setSelectedChild}
+        />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            label="Attendance Rate"
-            value={`${pct}%`}
-            icon={<CalendarCheck size={20} />}
-            color={pct >= 90 ? "green" : pct >= 75 ? "gold" : "red"}
-          />
-          <StatCard
-            label="Days Present"
-            value={present}
-            icon={<CheckCircle size={20} />}
-            color="green"
-          />
-          <StatCard
-            label="Days Absent"
-            value={absent}
-            icon={<CalendarCheck size={20} />}
-            color="red"
-          />
-          <StatCard
-            label="Days Late"
-            value={late}
-            icon={<Clock size={20} />}
-            color="gold"
-          />
-        </div>
-
-        <div className="dashboard-card">
-          <h3 className="font-serif text-lg text-navy-900 mb-4">
-            Attendance History – Term 1, 2024
-          </h3>
-          <Table columns={columns} data={MOCK_ATTENDANCE} />
-        </div>
+        {selectedChild && (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatCard
+                label="Attendance Rate"
+                value={`${pct}%`}
+                icon={<CalendarCheck size={20} />}
+                color={pct >= 90 ? "green" : pct >= 75 ? "gold" : "red"}
+              />
+              <StatCard
+                label="Days Present"
+                value={present}
+                icon={<CheckCircle size={20} />}
+                color="green"
+              />
+              <StatCard
+                label="Days Absent"
+                value={absent}
+                icon={<CalendarCheck size={20} />}
+                color="red"
+              />
+              <StatCard
+                label="Days Late"
+                value={late}
+                icon={<Clock size={20} />}
+                color="gold"
+              />
+            </div>
+            <div className="dashboard-card">
+              <h3 className="font-serif text-lg text-navy-900 mb-4">
+                Attendance History – {selectedChild.name}
+              </h3>
+              {attLoading ? (
+                <div className="flex justify-center py-8">
+                  <Spinner />
+                </div>
+              ) : (
+                <Table
+                  columns={columns}
+                  data={attendance}
+                  emptyMessage="No attendance records found."
+                />
+              )}
+            </div>
+          </>
+        )}
       </div>
     </DashboardLayout>
   );
@@ -569,10 +517,20 @@ export const ParentAttendance = () => {
 
 // ─── Parent Results ───────────────────────────────────────────────────────────
 export const ParentResults = () => {
-  const [selectedChild, setSelectedChild] = useState(MOCK_CHILDREN[0]);
-  const avg = Math.round(
-    MOCK_RESULTS.reduce((s, r) => s + r.total, 0) / MOCK_RESULTS.length,
+  const { children, loading: childrenLoading } = useParentChildren();
+  const [selectedChild, setSelectedChild] = useState(null);
+
+  useEffect(() => {
+    if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
+  }, [children, selectedChild]);
+
+  const { results: rawResults, loading: resultsLoading } = useChildResults(
+    selectedChild?.id,
   );
+  const results = rawResults.map(normaliseResult);
+  const avg = results.length
+    ? Math.round(results.reduce((s, r) => s + r.total, 0) / results.length)
+    : 0;
 
   const columns = [
     { key: "subject", label: "Subject" },
@@ -585,7 +543,7 @@ export const ParentResults = () => {
     {
       key: "total",
       label: "Total (%)",
-      render: (v) => <span className="font-600">{v}%</span>,
+      render: (v) => <span className="font-semibold">{v}%</span>,
     },
     {
       key: "grade",
@@ -613,55 +571,83 @@ export const ParentResults = () => {
     <DashboardLayout navItems={PARENT_NAV} role="parent" title="Results">
       <div className="space-y-6">
         <h2 className="font-serif text-2xl text-navy-900">Academic Results</h2>
-        <ChildSelector selected={selectedChild} onSelect={setSelectedChild} />
+        <ChildSelector
+          children={children}
+          loading={childrenLoading}
+          selected={selectedChild}
+          onSelect={setSelectedChild}
+        />
 
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <StatCard
-            label="Average Score"
-            value={`${avg}%`}
-            icon={<BarChart2 size={20} />}
-            color="navy"
-          />
-          <StatCard
-            label="Overall Grade"
-            value={getGrade(avg).grade}
-            icon={<TrendingUp size={20} />}
-            color="gold"
-          />
-          <StatCard
-            label="Subjects Taken"
-            value={MOCK_RESULTS.length}
-            icon={<BookOpen size={20} />}
-            color="blue"
-          />
-        </div>
-
-        <div className="dashboard-card">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-serif text-lg text-navy-900">
-              Term 1 Results – 2024
-            </h3>
-            <button className="btn-outline text-xs">
-              Download Report Card
-            </button>
-          </div>
-          <Table columns={columns} data={MOCK_RESULTS} />
-          <div className="mt-4 p-4 bg-navy-50 rounded-sm flex items-center justify-between">
-            <span className="font-sans text-sm font-600 text-navy-900">
-              Term Average
-            </span>
-            <div className="flex items-center gap-3">
-              <span className="font-serif text-xl text-navy-900">{avg}%</span>
-              <Badge
-                variant={
-                  avg >= 70 ? "success" : avg >= 50 ? "warning" : "danger"
-                }
-              >
-                {getGrade(avg).grade} – {getGrade(avg).remark}
-              </Badge>
+        {selectedChild && (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              <StatCard
+                label="Average Score"
+                value={`${avg}%`}
+                icon={<BarChart2 size={20} />}
+                color="navy"
+              />
+              <StatCard
+                label="Overall Grade"
+                value={getGrade(avg).grade}
+                icon={<TrendingUp size={20} />}
+                color="gold"
+              />
+              <StatCard
+                label="Subjects Taken"
+                value={results.length}
+                icon={<BookOpen size={20} />}
+                color="blue"
+              />
             </div>
-          </div>
-        </div>
+            <div className="dashboard-card">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-serif text-lg text-navy-900">
+                  Term 1 Results – {selectedChild.name}
+                </h3>
+                <button className="btn-outline text-xs">
+                  Download Report Card
+                </button>
+              </div>
+              {resultsLoading ? (
+                <div className="flex justify-center py-8">
+                  <Spinner />
+                </div>
+              ) : (
+                <>
+                  <Table
+                    columns={columns}
+                    data={results}
+                    emptyMessage="No results recorded yet."
+                  />
+                  {results.length > 0 && (
+                    <div className="mt-4 p-4 bg-navy-50 rounded-sm flex items-center justify-between">
+                      <span className="font-sans text-sm font-semibold text-navy-900">
+                        Term Average
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="font-serif text-xl text-navy-900">
+                          {avg}%
+                        </span>
+                        <Badge
+                          variant={
+                            avg >= 70
+                              ? "success"
+                              : avg >= 50
+                                ? "warning"
+                                : "danger"
+                          }
+                        >
+                          {getGrade(avg).grade} – {getGrade(avg).remark}
+                        </Badge>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </DashboardLayout>
   );
@@ -669,12 +655,22 @@ export const ParentResults = () => {
 
 // ─── Parent Fees ──────────────────────────────────────────────────────────────
 export const ParentFees = () => {
-  const [selectedChild, setSelectedChild] = useState(MOCK_CHILDREN[0]);
-  const total = MOCK_FEES_PARENT.reduce((s, f) => s + f.amount, 0);
-  const paid = MOCK_FEES_PARENT.filter((f) => f.status === "paid").reduce(
-    (s, f) => s + f.amount,
-    0,
+  const { children, loading: childrenLoading } = useParentChildren();
+  const [selectedChild, setSelectedChild] = useState(null);
+
+  useEffect(() => {
+    if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
+  }, [children, selectedChild]);
+
+  const { fees: rawFees, loading: feesLoading } = useChildFees(
+    selectedChild?.id,
   );
+  const fees = rawFees.map(normaliseFee);
+
+  const total = fees.reduce((s, f) => s + f.amount, 0);
+  const paid = fees
+    .filter((f) => f.status === "paid")
+    .reduce((s, f) => s + f.amount, 0);
   const outstanding = total - paid;
 
   const columns = [
@@ -702,46 +698,67 @@ export const ParentFees = () => {
     <DashboardLayout navItems={PARENT_NAV} role="parent" title="Fees">
       <div className="space-y-6">
         <h2 className="font-serif text-2xl text-navy-900">Fee Statements</h2>
-        <ChildSelector selected={selectedChild} onSelect={setSelectedChild} />
+        <ChildSelector
+          children={children}
+          loading={childrenLoading}
+          selected={selectedChild}
+          onSelect={setSelectedChild}
+        />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <StatCard
-            label="Total Fees"
-            value={formatCurrency(total)}
-            icon={<CreditCard size={20} />}
-            color="navy"
-          />
-          <StatCard
-            label="Amount Paid"
-            value={formatCurrency(paid)}
-            icon={<CheckCircle size={20} />}
-            color="green"
-          />
-          <StatCard
-            label="Outstanding"
-            value={formatCurrency(outstanding)}
-            icon={<CreditCard size={20} />}
-            color={outstanding > 0 ? "red" : "green"}
-          />
-        </div>
-
-        <div className="dashboard-card">
-          <h3 className="font-serif text-lg text-navy-900 mb-4">
-            Fee Records – Term 2, 2024
-          </h3>
-          <Table columns={columns} data={MOCK_FEES_PARENT} />
-          {outstanding > 0 && (
-            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-sm">
-              <p className="font-sans text-sm text-red-800 font-600">
-                Outstanding Balance: {formatCurrency(outstanding)}
-              </p>
-              <p className="font-sans text-xs text-red-600 mt-1">
-                Please settle outstanding fees before the resumption date.
-                Contact the finance office for payment arrangements.
-              </p>
+        {selectedChild && (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <StatCard
+                label="Total Fees"
+                value={formatCurrency(total)}
+                icon={<CreditCard size={20} />}
+                color="navy"
+              />
+              <StatCard
+                label="Amount Paid"
+                value={formatCurrency(paid)}
+                icon={<CheckCircle size={20} />}
+                color="green"
+              />
+              <StatCard
+                label="Outstanding"
+                value={formatCurrency(outstanding)}
+                icon={<CreditCard size={20} />}
+                color={outstanding > 0 ? "red" : "green"}
+              />
             </div>
-          )}
-        </div>
+            <div className="dashboard-card">
+              <h3 className="font-serif text-lg text-navy-900 mb-4">
+                Fee Records – {selectedChild.name}
+              </h3>
+              {feesLoading ? (
+                <div className="flex justify-center py-8">
+                  <Spinner />
+                </div>
+              ) : (
+                <>
+                  <Table
+                    columns={columns}
+                    data={fees}
+                    emptyMessage="No fee records found."
+                  />
+                  {outstanding > 0 && (
+                    <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-sm">
+                      <p className="font-sans text-sm text-red-800 font-semibold">
+                        Outstanding Balance: {formatCurrency(outstanding)}
+                      </p>
+                      <p className="font-sans text-xs text-red-600 mt-1">
+                        Please settle outstanding fees before the resumption
+                        date. Contact the finance office for payment
+                        arrangements.
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </DashboardLayout>
   );
@@ -749,7 +766,14 @@ export const ParentFees = () => {
 
 // ─── Parent Homework ──────────────────────────────────────────────────────────
 export const ParentHomework = () => {
-  const [selectedChild, setSelectedChild] = useState(MOCK_CHILDREN[0]);
+  const { children, loading: childrenLoading } = useParentChildren();
+  const [selectedChild, setSelectedChild] = useState(null);
+
+  useEffect(() => {
+    if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
+  }, [children, selectedChild]);
+
+  const { homework, loading: hwLoading } = useChildHomework(selectedChild?.id);
 
   return (
     <DashboardLayout navItems={PARENT_NAV} role="parent" title="Homework">
@@ -757,68 +781,89 @@ export const ParentHomework = () => {
         <h2 className="font-serif text-2xl text-navy-900">
           Homework & Assignments
         </h2>
-        <ChildSelector selected={selectedChild} onSelect={setSelectedChild} />
+        <ChildSelector
+          children={children}
+          loading={childrenLoading}
+          selected={selectedChild}
+          onSelect={setSelectedChild}
+        />
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <StatCard
-            label="Total Assigned"
-            value={MOCK_HOMEWORK.length}
-            icon={<BookOpen size={20} />}
-            color="navy"
-          />
-          <StatCard
-            label="Submitted"
-            value={MOCK_HOMEWORK.filter((h) => h.status === "submitted").length}
-            icon={<CheckCircle size={20} />}
-            color="green"
-          />
-          <StatCard
-            label="Overdue"
-            value={MOCK_HOMEWORK.filter((h) => h.status === "overdue").length}
-            icon={<Clock size={20} />}
-            color="red"
-          />
-        </div>
-
-        <div className="space-y-3">
-          {MOCK_HOMEWORK.map((hw) => (
-            <div
-              key={hw.id}
-              className={`dashboard-card border-l-4 ${hw.status === "overdue" ? "border-l-red-500" : hw.status === "submitted" ? "border-l-green-500" : "border-l-yellow-500"}`}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-sans text-xs text-gold-700 uppercase tracking-wide mb-1">
-                    {hw.subject}
-                  </p>
-                  <h4 className="font-serif text-lg text-navy-900 mb-1">
-                    {hw.title}
-                  </h4>
-                  <div className="flex items-center gap-3">
-                    <span className="font-sans text-xs text-gray-400">
-                      Set by: {hw.teacher}
-                    </span>
-                    <span className="font-sans text-xs text-gray-400">
-                      Due: {formatDate(hw.dueDate)}
-                    </span>
-                  </div>
-                </div>
-                <Badge
-                  variant={
-                    hw.status === "submitted"
-                      ? "success"
-                      : hw.status === "overdue"
-                        ? "danger"
-                        : "warning"
-                  }
-                  className="capitalize flex-shrink-0"
-                >
-                  {hw.status}
-                </Badge>
-              </div>
+        {selectedChild && (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <StatCard
+                label="Total Assigned"
+                value={homework.length}
+                icon={<BookOpen size={20} />}
+                color="navy"
+              />
+              <StatCard
+                label="Submitted"
+                value={homework.filter((h) => h.status === "submitted").length}
+                icon={<CheckCircle size={20} />}
+                color="green"
+              />
+              <StatCard
+                label="Overdue"
+                value={homework.filter((h) => h.status === "overdue").length}
+                icon={<Clock size={20} />}
+                color="red"
+              />
             </div>
-          ))}
-        </div>
+
+            {hwLoading ? (
+              <div className="flex justify-center py-8">
+                <Spinner />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {homework.length === 0 ? (
+                  <div className="dashboard-card text-center py-10 text-gray-400 font-sans text-sm">
+                    No assignments found.
+                  </div>
+                ) : (
+                  homework.map((hw) => (
+                    <div
+                      key={hw.id}
+                      className={`dashboard-card border-l-4 ${hw.status === "overdue" ? "border-l-red-500" : hw.status === "submitted" ? "border-l-green-500" : "border-l-yellow-500"}`}
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="font-sans text-xs text-gold-700 uppercase tracking-wide mb-1">
+                            {hw.subject}
+                          </p>
+                          <h4 className="font-serif text-lg text-navy-900 mb-1">
+                            {hw.title}
+                          </h4>
+                          <div className="flex items-center gap-3">
+                            <span className="font-sans text-xs text-gray-400">
+                              Set by: {hw.teacher}
+                            </span>
+                            <span className="font-sans text-xs text-gray-400">
+                              Due: {formatDate(hw.dueDate)}
+                            </span>
+                          </div>
+                        </div>
+                        <Badge
+                          variant={
+                            hw.status === "submitted"
+                              ? "success"
+                              : hw.status === "overdue"
+                                ? "danger"
+                                : "warning"
+                          }
+                          className="capitalize flex-shrink-0"
+                        >
+                          {hw.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
     </DashboardLayout>
   );
@@ -826,7 +871,13 @@ export const ParentHomework = () => {
 
 // ─── Parent Timetable ─────────────────────────────────────────────────────────
 export const ParentTimetable = () => {
-  const [selectedChild, setSelectedChild] = useState(MOCK_CHILDREN[0]);
+  const { children, loading: childrenLoading } = useParentChildren();
+  const [selectedChild, setSelectedChild] = useState(null);
+
+  useEffect(() => {
+    if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
+  }, [children, selectedChild]);
+
   const getEntry = (day, periodId) =>
     MOCK_TIMETABLE_PARENT.find((t) => t.day === day && t.period === periodId);
 
@@ -834,201 +885,243 @@ export const ParentTimetable = () => {
     <DashboardLayout navItems={PARENT_NAV} role="parent" title="Timetable">
       <div className="space-y-6">
         <h2 className="font-serif text-2xl text-navy-900">Class Timetable</h2>
-        <ChildSelector selected={selectedChild} onSelect={setSelectedChild} />
-        <div className="dashboard-card overflow-x-auto">
-          <p className="font-sans text-sm text-gray-500 mb-4">
-            Timetable for {selectedChild.name} – {selectedChild.class}
-          </p>
-          <table className="w-full border-collapse min-w-[700px]">
-            <thead>
-              <tr>
-                <th className="table-header text-left w-28">Period</th>
-                {DAYS_OF_WEEK.map((d) => (
-                  <th key={d} className="table-header text-left">
-                    {d}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {PERIODS.map((period) => (
-                <tr
-                  key={period.id}
-                  className={period.isBreak ? "bg-gray-50" : ""}
-                >
-                  <td className="table-cell">
-                    <p className="font-sans text-xs font-600 text-navy-800">
-                      {period.label}
-                    </p>
-                    <p className="font-sans text-xs text-gray-400">
-                      {period.start}–{period.end}
-                    </p>
-                  </td>
-                  {DAYS_OF_WEEK.map((day) => {
-                    const entry = getEntry(day, period.id);
-                    return (
-                      <td key={day} className="table-cell">
-                        {period.isBreak ? (
-                          <span className="font-sans text-xs text-gray-400 italic">
-                            {period.label}
-                          </span>
-                        ) : entry ? (
-                          <div className="bg-navy-50 border border-navy-100 px-2 py-1.5 rounded-sm">
-                            <p className="font-sans text-xs font-600 text-navy-900">
-                              {entry.subject}
-                            </p>
-                          </div>
-                        ) : (
-                          <span className="font-sans text-xs text-gray-300">
-                            —
-                          </span>
-                        )}
-                      </td>
-                    );
-                  })}
+        <ChildSelector
+          children={children}
+          loading={childrenLoading}
+          selected={selectedChild}
+          onSelect={setSelectedChild}
+        />
+
+        {selectedChild && (
+          <div className="dashboard-card overflow-x-auto">
+            <p className="font-sans text-sm text-gray-500 mb-4">
+              Timetable for {selectedChild.name} –{" "}
+              {selectedChild.class_name || selectedChild.class}
+            </p>
+            <table className="w-full border-collapse min-w-[700px]">
+              <thead>
+                <tr>
+                  <th className="table-header text-left w-28">Period</th>
+                  {DAYS_OF_WEEK.map((d) => (
+                    <th key={d} className="table-header text-left">
+                      {d}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {PERIODS.map((period) => (
+                  <tr
+                    key={period.id}
+                    className={period.isBreak ? "bg-gray-50" : ""}
+                  >
+                    <td className="table-cell">
+                      <p className="font-sans text-xs font-semibold text-navy-800">
+                        {period.label}
+                      </p>
+                      <p className="font-sans text-xs text-gray-400">
+                        {period.start}–{period.end}
+                      </p>
+                    </td>
+                    {DAYS_OF_WEEK.map((day) => {
+                      const entry = getEntry(day, period.id);
+                      return (
+                        <td key={day} className="table-cell">
+                          {period.isBreak ? (
+                            <span className="font-sans text-xs text-gray-400 italic">
+                              {period.label}
+                            </span>
+                          ) : entry ? (
+                            <div className="bg-navy-50 border border-navy-100 px-2 py-1.5 rounded-sm">
+                              <p className="font-sans text-xs font-semibold text-navy-900">
+                                {entry.subject}
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="font-sans text-xs text-gray-300">
+                              —
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );
 };
 
 // ─── Parent Notices ───────────────────────────────────────────────────────────
-export const ParentNotices = () => (
-  <DashboardLayout navItems={PARENT_NAV} role="parent" title="Notices">
-    <div className="space-y-5">
-      <h2 className="font-serif text-2xl text-navy-900">School Notices</h2>
-      <div className="space-y-4">
-        {MOCK_NOTICES.map((notice) => (
-          <div
-            key={notice.id}
-            className={`dashboard-card border-l-4 ${notice.priority === "high" ? "border-l-red-500" : "border-l-yellow-500"}`}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <Badge
-                  variant={notice.priority === "high" ? "danger" : "warning"}
-                  className="mb-2"
-                >
-                  {notice.priority} priority
-                </Badge>
-                <h3 className="font-serif text-xl text-navy-900 mb-2">
-                  {notice.title}
-                </h3>
-                <p className="font-sans text-sm text-gray-600 leading-relaxed">
-                  {notice.content}
-                </p>
-              </div>
-              <span className="font-sans text-xs text-gray-400 flex-shrink-0">
-                {formatDate(notice.date)}
-              </span>
-            </div>
+export const ParentNotices = () => {
+  const { notices, loading } = useSchoolNotices();
+
+  return (
+    <DashboardLayout navItems={PARENT_NAV} role="parent" title="Notices">
+      <div className="space-y-5">
+        <h2 className="font-serif text-2xl text-navy-900">School Notices</h2>
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <Spinner />
           </div>
-        ))}
+        ) : (
+          <div className="space-y-4">
+            {notices.length === 0 ? (
+              <div className="dashboard-card text-center py-12 text-gray-400 font-sans text-sm">
+                No notices at this time.
+              </div>
+            ) : (
+              notices.map((notice) => (
+                <div
+                  key={notice.id}
+                  className={`dashboard-card border-l-4 ${notice.priority === "high" ? "border-l-red-500" : "border-l-yellow-500"}`}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <Badge
+                        variant={
+                          notice.priority === "high" ? "danger" : "warning"
+                        }
+                        className="mb-2 capitalize"
+                      >
+                        {notice.priority} priority
+                      </Badge>
+                      <h3 className="font-serif text-xl text-navy-900 mb-2">
+                        {notice.title}
+                      </h3>
+                      <p className="font-sans text-sm text-gray-600 leading-relaxed">
+                        {notice.content}
+                      </p>
+                    </div>
+                    <span className="font-sans text-xs text-gray-400 flex-shrink-0">
+                      {formatDate(notice.date)}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
-    </div>
-  </DashboardLayout>
-);
+    </DashboardLayout>
+  );
+};
 
 // ─── Parent Report Cards ──────────────────────────────────────────────────────
 export const ParentReportCards = () => {
-  const [selectedChild, setSelectedChild] = useState(MOCK_CHILDREN[0]);
-  const avg = Math.round(
-    MOCK_RESULTS.reduce((s, r) => s + r.total, 0) / MOCK_RESULTS.length,
+  const { children, loading: childrenLoading } = useParentChildren();
+  const [selectedChild, setSelectedChild] = useState(null);
+
+  useEffect(() => {
+    if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
+  }, [children, selectedChild]);
+
+  const { results: rawResults, loading: resultsLoading } = useChildResults(
+    selectedChild?.id,
   );
+  const results = rawResults.map(normaliseResult);
+  const avg = results.length
+    ? Math.round(results.reduce((s, r) => s + r.total, 0) / results.length)
+    : 0;
 
   return (
     <DashboardLayout navItems={PARENT_NAV} role="parent" title="Report Cards">
       <div className="space-y-6">
         <h2 className="font-serif text-2xl text-navy-900">Report Cards</h2>
-        <ChildSelector selected={selectedChild} onSelect={setSelectedChild} />
-        <div className="dashboard-card">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="font-serif text-xl text-navy-900">
-                {selectedChild.name}
-              </h3>
-              <p className="font-sans text-sm text-gray-500">
-                {selectedChild.class} · Term 1, 2024
-              </p>
-            </div>
-            <button className="btn-primary text-xs">Download PDF</button>
-          </div>
+        <ChildSelector
+          children={children}
+          loading={childrenLoading}
+          selected={selectedChild}
+          onSelect={setSelectedChild}
+        />
 
-          <div className="grid grid-cols-3 gap-4 mb-6 p-4 bg-navy-50 rounded-sm">
-            <div className="text-center">
-              <p className="font-sans text-xs text-gray-500 mb-1">
-                Term Average
-              </p>
-              <p className="font-serif text-2xl text-navy-900">{avg}%</p>
+        {selectedChild && (
+          <div className="dashboard-card">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="font-serif text-xl text-navy-900">
+                  {selectedChild.name}
+                </h3>
+                <p className="font-sans text-sm text-gray-500">
+                  {selectedChild.class_name || selectedChild.class} · Term 1,
+                  2024
+                </p>
+              </div>
+              <button className="btn-primary text-xs">Download PDF</button>
             </div>
-            <div className="text-center">
-              <p className="font-sans text-xs text-gray-500 mb-1">
-                Overall Grade
-              </p>
-              <p className="font-serif text-2xl text-gold-700">
-                {getGrade(avg).grade}
-              </p>
-            </div>
-            <div className="text-center">
-              <p className="font-sans text-xs text-gray-500 mb-1">Attendance</p>
-              <p className="font-serif text-2xl text-navy-900">92%</p>
-            </div>
-          </div>
 
-          <div className="space-y-2">
-            {MOCK_RESULTS.map((r) => {
-              const grade = getGrade(r.total);
-              const width = r.total;
-              return (
-                <div key={r.id} className="flex items-center gap-4">
-                  <span className="font-sans text-sm text-navy-800 w-40 flex-shrink-0">
-                    {r.subject}
-                  </span>
-                  <div className="flex-1 h-2.5 bg-gray-200 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${r.total >= 70 ? "bg-green-500" : r.total >= 50 ? "bg-yellow-500" : "bg-red-500"}`}
-                      style={{ width: `${width}%` }}
-                    />
-                  </div>
-                  <span className="font-sans text-sm font-600 text-navy-900 w-12 text-right">
-                    {r.total}%
-                  </span>
-                  <Badge
-                    variant={
-                      r.total >= 70
-                        ? "success"
-                        : r.total >= 50
-                          ? "warning"
-                          : "danger"
-                    }
-                    className="w-16 justify-center"
-                  >
-                    {grade.grade}
-                  </Badge>
-                </div>
-              );
-            })}
-          </div>
+            <div className="grid grid-cols-3 gap-4 mb-6 p-4 bg-navy-50 rounded-sm">
+              <div className="text-center">
+                <p className="font-sans text-xs text-gray-500 mb-1">
+                  Term Average
+                </p>
+                <p className="font-serif text-2xl text-navy-900">{avg}%</p>
+              </div>
+              <div className="text-center">
+                <p className="font-sans text-xs text-gray-500 mb-1">
+                  Overall Grade
+                </p>
+                <p className="font-serif text-2xl text-gold-700">
+                  {getGrade(avg).grade}
+                </p>
+              </div>
+              <div className="text-center">
+                <p className="font-sans text-xs text-gray-500 mb-1">Subjects</p>
+                <p className="font-serif text-2xl text-navy-900">
+                  {results.length}
+                </p>
+              </div>
+            </div>
 
-          <div className="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-sm">
-            <p className="font-sans text-xs text-gray-500 uppercase tracking-wide mb-1">
-              Class Teacher's Remark
-            </p>
-            <p className="font-sans text-sm text-gray-700 italic">
-              "Kwame has shown commendable dedication this term. His performance
-              in Science is particularly impressive. We encourage him to work
-              harder on French to bring his average up further. An excellent
-              student."
-            </p>
-            <p className="font-sans text-xs text-gray-400 mt-2">
-              — Ms. Akosua Frimpong, Class Teacher
-            </p>
+            {resultsLoading ? (
+              <div className="flex justify-center py-8">
+                <Spinner />
+              </div>
+            ) : results.length === 0 ? (
+              <p className="font-sans text-sm text-gray-400 text-center py-6">
+                No results recorded for this term yet.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {results.map((r) => {
+                  const grade = getGrade(r.total);
+                  return (
+                    <div key={r.id} className="flex items-center gap-4">
+                      <span className="font-sans text-sm text-navy-800 w-44 flex-shrink-0 truncate">
+                        {r.subject}
+                      </span>
+                      <div className="flex-1 h-2.5 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${r.total >= 70 ? "bg-green-500" : r.total >= 50 ? "bg-yellow-500" : "bg-red-500"}`}
+                          style={{ width: `${r.total}%` }}
+                        />
+                      </div>
+                      <span className="font-sans text-sm font-semibold text-navy-900 w-12 text-right">
+                        {r.total}%
+                      </span>
+                      <Badge
+                        variant={
+                          r.total >= 70
+                            ? "success"
+                            : r.total >= 50
+                              ? "warning"
+                              : "danger"
+                        }
+                        className="w-16 justify-center"
+                      >
+                        {grade.grade}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
+        )}
       </div>
     </DashboardLayout>
   );

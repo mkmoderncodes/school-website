@@ -133,9 +133,9 @@ const LoginPage = () => {
         </p>
         <div className="space-y-2">
           {[
-            { role: "Admin", email: "admin@brightland.edu.gh" },
-            { role: "Parent", email: "parent@brightland.edu.gh" },
-            { role: "Student", email: "student@brightland.edu.gh" },
+            { role: "Admin", email: "admin@honeypot.local" },
+            { role: "Parent", email: "parent@honeypot.local" },
+            { role: "Student", email: "student@honeypot.local" },
           ].map((d) => (
             <button
               key={d.role}

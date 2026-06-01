@@ -240,7 +240,7 @@ const AdmissionsPage = () => {
                   Visit our campus and meet our staff in person.
                 </p>
                 <a
-                  href="mailto:admissions@brightlandacademy.edu.gh"
+                  href={`mailto:${process.env.REACT_APP_ADMISSIONS_EMAIL || "honeypotacademy09@gmail.com"}`}
                   className="btn-outline text-xs inline-flex items-center gap-2"
                 >
                   Request a Visit <ArrowRight size={14} />
@@ -265,7 +265,7 @@ const AdmissionsPage = () => {
                   </p>
                   <p className="font-sans text-xs text-gray-400">
                     Application reference:{" "}
-                    <strong>BLA-{Date.now().toString().slice(-6)}</strong>
+                    <strong>HPA-{Date.now().toString().slice(-6)}</strong>
                   </p>
                   <button
                     onClick={() => {
