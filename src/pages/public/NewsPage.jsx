@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Search, Calendar, ChevronLeft } from "lucide-react";
 import { BLOG_CATEGORIES } from "../../constants";
-import { MOCK_BLOG_POSTS } from "../../data/mockData";
 import { formatDate } from "../../utils/helpers";
 import { blogService } from "../../services/supabaseService";
 import Pagination from "../../components/ui/Pagination";
@@ -12,17 +11,20 @@ import BlogCard from "../../components/cards/BlogCard";
 
 // ─── News Listing Page ─────────────────────────────────────────────────────────
 export const NewsPage = () => {
-  const [posts, setPosts] = useState(MOCK_BLOG_POSTS);
+  const [posts, setPosts] = useState([]);
   const [activeCategory, setActiveCategory] = useState("all");
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    blogService
-      .getAll({ published: true })
-      .then((data) => {
-        if (data?.length) setPosts(data);
-      })
-      .catch(() => {});
+    const fetchPosts = async () => {
+      try {
+        const data = await blogService.getAll({ published: true });
+        setPosts(data || []);
+      } catch (err) {
+        console.error("Error loading blog posts:", err);
+      }
+    };
+    fetchPosts();
   }, []);
 
   const filtered = posts.filter((p) => {
@@ -138,6 +140,7 @@ export const NewsPage = () => {
 export const NewsDetailPage = () => {
   const { slug } = useParams();
   const [post, setPost] = useState(null);
+  const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -145,9 +148,19 @@ export const NewsDetailPage = () => {
       try {
         const data = await blogService.getBySlug(slug);
         setPost(data);
+        // Fetch related posts by category
+        if (data?.category) {
+          const relatedData = await blogService.getAll({
+            published: true,
+            category: data.category,
+          });
+          setRelated(
+            (relatedData || []).filter((p) => p.slug !== slug).slice(0, 3),
+          );
+        }
       } catch {
-        const found = MOCK_BLOG_POSTS.find((p) => p.slug === slug);
-        setPost(found || null);
+        setPost(null);
+        setRelated([]);
       } finally {
         setLoading(false);
       }
@@ -182,10 +195,6 @@ export const NewsDetailPage = () => {
         </Link>
       </div>
     );
-
-  const related = MOCK_BLOG_POSTS.filter(
-    (p) => p.category === post.category && p.slug !== slug,
-  ).slice(0, 3);
 
   return (
     <div>

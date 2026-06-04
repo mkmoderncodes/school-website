@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import {
@@ -13,9 +13,8 @@ import {
 import Accordion from "../../components/ui/Accordion";
 import { Input, Select, Textarea } from "../../components/forms/FormFields";
 import Button from "../../components/ui/Button";
-import { admissionsService } from "../../services/supabaseService";
+import { admissionsService, faqService } from "../../services/supabaseService";
 import { PROGRAMS } from "../../constants";
-import { MOCK_FAQS } from "../../data/mockData";
 import { generateProspectus } from "../../utils/generateProspectus";
 import toast from "react-hot-toast";
 
@@ -33,8 +32,6 @@ const FadeIn = ({ children, delay = 0, className = "" }) => {
     </motion.div>
   );
 };
-
-const admissionFaqs = MOCK_FAQS.filter((f) => f.category === "admissions");
 
 const steps = [
   {
@@ -109,12 +106,27 @@ const AdmissionsPage = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [faqs, setFaqs] = useState([]);
+
+  useEffect(() => {
+    const loadFaqs = async () => {
+      try {
+        const data = await faqService.getAll({ published: true });
+        setFaqs(data || []);
+      } catch (err) {
+        console.error("Error loading admissions FAQs:", err);
+      }
+    };
+    loadFaqs();
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((p) => ({ ...p, [name]: value }));
     if (errors[name]) setErrors((p) => ({ ...p, [name]: "" }));
   };
+
+  const admissionFaqs = faqs.filter((f) => f.category === "admissions");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -133,10 +145,12 @@ const AdmissionsPage = () => {
       });
       setSubmitted(true);
       toast.success("Application submitted successfully!");
-    } catch {
-      toast.error(
-        "Submission failed. Please try again or contact us directly.",
-      );
+    } catch (err) {
+      console.error("Admission submission error:", err);
+      const errorMsg =
+        err.message ||
+        "Submission failed. Please try again or contact us directly.";
+      toast.error(errorMsg);
     } finally {
       setLoading(false);
     }

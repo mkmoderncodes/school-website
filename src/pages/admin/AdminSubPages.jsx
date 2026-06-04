@@ -1,5 +1,15 @@
-import React, { useState, useEffect } from "react";
-import { Plus, Search, Eye, Check, X, Edit, Trash2 } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import {
+  Plus,
+  Search,
+  Eye,
+  Check,
+  X,
+  Edit,
+  Trash2,
+  Upload,
+  Image,
+} from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import Table from "../../components/tables/Table";
 import Modal, { ConfirmModal } from "../../components/modals/Modal";
@@ -17,7 +27,9 @@ import {
   feesService,
   blogService,
   galleryService,
+  studentService,
 } from "../../services/supabaseService";
+import { supabase } from "../../lib/supabase";
 import { useSearch, usePagination } from "../../hooks";
 import {
   formatDate,
@@ -26,49 +38,85 @@ import {
   getPaymentStatusColor,
   slugify,
 } from "../../utils/helpers";
-import { MOCK_BLOG_POSTS, MOCK_GALLERY } from "../../data/mockData";
 import toast from "react-hot-toast";
 
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-const MOCK_ADMISSIONS = Array.from({ length: 12 }, (_, i) => ({
-  id: `a${i + 1}`,
-  applicant_name: [
-    "Kwame Asante Jr.",
-    "Abena Osei",
-    "Kofi Mensah",
-    "Ama Darko",
-    "Nana Boateng",
-  ][i % 5],
-  programme: ["JHS 1", "Primary 4", "KG 2", "Nursery", "Crèche"][i % 5],
-  parent_name: "Mr. " + ["Asante", "Osei", "Mensah", "Darko", "Boateng"][i % 5],
-  parent_email: `parent${i}@email.com`,
-  parent_phone: "+233 24 000 0" + String(i).padStart(3, "0"),
-  status: ["pending", "approved", "rejected", "pending", "waitlisted"][i % 5],
-  created_at: "2024-11-" + String(i + 1).padStart(2, "0"),
-}));
+// ─── Image Upload Helper Component ───────────────────────────────────────────
+const ImageUploadField = ({
+  label,
+  value,
+  onChange,
+  bucket = "gallery",
+  hint,
+}) => {
+  const [uploading, setUploading] = useState(false);
+  const inputRef = useRef(null);
 
-const MOCK_FEES = Array.from({ length: 15 }, (_, i) => ({
-  id: `f${i + 1}`,
-  student_name: [
-    "Kwame Asante",
-    "Abena Mensah",
-    "Kofi Boateng",
-    "Akosua Frimpong",
-  ][i % 4],
-  class_name: ["JHS 3A", "Primary 6B", "JHS 1A", "Primary 4C"][i % 4],
-  fee_type: ["Tuition", "Activity Fee", "Bus Fee", "Development Levy"][i % 4],
-  amount: [2500, 500, 800, 300][i % 4],
-  status: ["paid", "unpaid", "partial", "overdue"][i % 4],
-  due_date: "2024-12-31",
-  term: "Term 2",
-}));
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await galleryService.uploadFile(file, bucket);
+      onChange(url);
+      toast.success("Image uploaded successfully.");
+    } catch (err) {
+      toast.error(err.message || "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="mb-4">
+      <label className="label-field">{label}</label>
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Paste URL or upload from laptop →"
+          className="input-field flex-1"
+        />
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={uploading}
+          className="flex items-center gap-2 px-4 py-2 border border-navy-300 text-navy-700 text-xs font-sans rounded-sm hover:bg-navy-50 transition-colors disabled:opacity-50 flex-shrink-0"
+        >
+          <Upload size={14} />
+          {uploading ? "Uploading…" : "Upload"}
+        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleFile}
+        />
+      </div>
+      {hint && <p className="font-sans text-xs text-gray-400 mt-1">{hint}</p>}
+      {value && (
+        <img
+          src={value}
+          alt="Preview"
+          className="mt-2 h-28 w-full object-cover rounded-sm border border-gray-200"
+          onError={(e) => {
+            e.target.style.display = "none";
+          }}
+        />
+      )}
+    </div>
+  );
+};
 
 // ─── Admin Admissions ─────────────────────────────────────────────────────────
 export const AdminAdmissions = () => {
-  const [applications, setApplications] = useState(MOCK_ADMISSIONS);
+  const [applications, setApplications] = useState([]);
   const [selected, setSelected] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
   const [statusLoading, setStatusLoading] = useState(false);
+  const channelRef = useRef(null);
+
   const { query, setQuery, filtered } = useSearch(applications, [
     "applicant_name",
     "programme",
@@ -79,6 +127,25 @@ export const AdminAdmissions = () => {
     10,
   );
 
+  const loadApplications = async () => {
+    try {
+      const data = await admissionsService.getAll();
+      setApplications(data);
+    } catch (err) {
+      console.error(err);
+      toast.error("Unable to load admissions.");
+    }
+  };
+
+  useEffect(() => {
+    loadApplications();
+    // CORRECT pattern: .on().subscribe() — already correct inside admissionsService.subscribe()
+    channelRef.current = admissionsService.subscribe(() => loadApplications());
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const updateStatus = async (id, status) => {
     setStatusLoading(true);
     try {
@@ -88,8 +155,8 @@ export const AdminAdmissions = () => {
       );
       setShowDetail(false);
       toast.success(`Application ${status}.`);
-    } catch {
-      toast.error("Update failed.");
+    } catch (err) {
+      toast.error(err.message || "Update failed.");
     } finally {
       setStatusLoading(false);
     }
@@ -102,7 +169,7 @@ export const AdminAdmissions = () => {
       sortable: true,
       render: (v, row) => (
         <div>
-          <p className="font-sans text-sm font-600 text-navy-900">{v}</p>
+          <p className="font-sans text-sm font-semibold text-navy-900">{v}</p>
           <p className="font-sans text-xs text-gray-400">{row.programme}</p>
         </div>
       ),
@@ -190,7 +257,11 @@ export const AdminAdmissions = () => {
               className="input-field pl-9 py-2 text-sm"
             />
           </div>
-          <Table columns={columns} data={currentItems} />
+          <Table
+            columns={columns}
+            data={currentItems}
+            emptyMessage="No applications found."
+          />
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
@@ -198,6 +269,7 @@ export const AdminAdmissions = () => {
           />
         </div>
       </div>
+
       <Modal
         isOpen={showDetail}
         onClose={() => setShowDetail(false)}
@@ -264,16 +336,23 @@ export const AdminAdmissions = () => {
 
 // ─── Admin Fees ───────────────────────────────────────────────────────────────
 export const AdminFees = () => {
-  const [fees, setFees] = useState(MOCK_FEES);
+  const [fees, setFees] = useState([]);
+  const [students, setStudents] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
-    student_name: "",
+  const [loading, setLoading] = useState(false);
+  const channelRef = useRef(null);
+
+  const EMPTY_FORM = {
+    student_id: "",
     fee_type: "",
     amount: "",
     term: "Term 1",
+    academic_year: "2024/2025",
     due_date: "",
-  });
-  const [loading, setLoading] = useState(false);
+    description: "",
+  };
+  const [form, setForm] = useState(EMPTY_FORM);
+
   const { query, setQuery, filtered } = useSearch(fees, [
     "student_name",
     "class_name",
@@ -284,18 +363,60 @@ export const AdminFees = () => {
     10,
   );
 
+  const loadFees = async () => {
+    try {
+      setFees(await feesService.getAll());
+    } catch (err) {
+      console.error(err);
+      toast.error("Unable to load fee records.");
+    }
+  };
+
+  useEffect(() => {
+    loadFees();
+    studentService.getAll().then(setStudents).catch(console.error);
+    // CORRECT pattern inside feesService.subscribe()
+    channelRef.current = feesService.subscribe(null, () => loadFees());
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleChange = (e) =>
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.student_id) {
+      toast.error("Please select a student.");
+      return;
+    }
+    if (!form.fee_type) {
+      toast.error("Please select a fee type.");
+      return;
+    }
+    if (!form.amount || Number(form.amount) <= 0) {
+      toast.error("Please enter a valid amount.");
+      return;
+    }
     setLoading(true);
     try {
-      await feesService.create(form);
+      const student = students.find((s) => s.id === form.student_id);
+      await feesService.create({
+        ...form,
+        class_id: student?.class_id || null,
+        amount: Number(form.amount),
+        amount_paid: 0,
+        status: "unpaid",
+        description: form.description || form.fee_type,
+      });
+      await loadFees();
       toast.success("Fee record created.");
       setShowForm(false);
-    } catch {
-      toast.error("Failed to create fee record.");
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      console.error(err);
+      toast.error(err.message || "Failed to create fee record.");
     } finally {
       setLoading(false);
     }
@@ -303,16 +424,19 @@ export const AdminFees = () => {
 
   const markPaid = async (id) => {
     try {
+      const fee = fees.find((f) => f.id === id);
       await feesService.update(id, {
         status: "paid",
-        paid_at: new Date().toISOString(),
+        amount_paid: fee?.amount || 0,
       });
       setFees((p) =>
-        p.map((f) => (f.id === id ? { ...f, status: "paid" } : f)),
+        p.map((f) =>
+          f.id === id ? { ...f, status: "paid", amount_paid: f.amount } : f,
+        ),
       );
       toast.success("Marked as paid.");
-    } catch {
-      toast.error("Update failed.");
+    } catch (err) {
+      toast.error(err.message || "Update failed.");
     }
   };
 
@@ -322,7 +446,9 @@ export const AdminFees = () => {
       label: "Student",
       render: (v, row) => (
         <div>
-          <p className="font-sans text-sm font-600 text-navy-900">{v}</p>
+          <p className="font-sans text-sm font-semibold text-navy-900">
+            {v || "Unknown"}
+          </p>
           <p className="font-sans text-xs text-gray-400">{row.class_name}</p>
         </div>
       ),
@@ -330,7 +456,11 @@ export const AdminFees = () => {
     { key: "fee_type", label: "Fee Type" },
     { key: "term", label: "Term" },
     { key: "amount", label: "Amount", render: (v) => formatCurrency(v) },
-    { key: "due_date", label: "Due Date", render: (v) => formatDate(v) },
+    {
+      key: "due_date",
+      label: "Due Date",
+      render: (v) => (v ? formatDate(v) : "—"),
+    },
     {
       key: "status",
       label: "Status",
@@ -343,7 +473,7 @@ export const AdminFees = () => {
         row.status !== "paid" && (
           <button
             onClick={() => markPaid(row.id)}
-            className="font-sans text-xs text-green-700 hover:text-green-800 font-600"
+            className="font-sans text-xs text-green-700 hover:text-green-800 font-semibold"
           >
             Mark Paid
           </button>
@@ -360,6 +490,7 @@ export const AdminFees = () => {
             Add Fee Record
           </Button>
         </div>
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             ["Total", fees.length, "bg-gray-50"],
@@ -387,6 +518,7 @@ export const AdminFees = () => {
             </div>
           ))}
         </div>
+
         <div className="dashboard-card">
           <div className="relative max-w-sm mb-5">
             <Search
@@ -400,7 +532,11 @@ export const AdminFees = () => {
               className="input-field pl-9 py-2 text-sm"
             />
           </div>
-          <Table columns={columns} data={currentItems} />
+          <Table
+            columns={columns}
+            data={currentItems}
+            emptyMessage="No fee records found."
+          />
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
@@ -408,19 +544,33 @@ export const AdminFees = () => {
           />
         </div>
       </div>
+
       <Modal
         isOpen={showForm}
         onClose={() => setShowForm(false)}
         title="Add Fee Record"
       >
-        <form onSubmit={handleSubmit} className="p-6">
-          <Input
-            label="Student Name"
-            name="student_name"
-            value={form.student_name}
-            onChange={handleChange}
-            required
-          />
+        <form onSubmit={handleSubmit} className="p-6 space-y-1">
+          <div className="mb-3">
+            <label className="label-field">
+              Student <span className="text-red-500">*</span>
+            </label>
+            <select
+              name="student_id"
+              value={form.student_id}
+              onChange={handleChange}
+              required
+              className="input-field"
+            >
+              <option value="">— Select student —</option>
+              {students.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.full_name || s.name} ({s.student_id}){" "}
+                  {s.class_name ? `· ${s.class_name}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
           <Select
             label="Fee Type"
             name="fee_type"
@@ -434,32 +584,50 @@ export const AdminFees = () => {
               "Development Levy",
               "Examination Fee",
               "PTA Levy",
+              "Other",
             ]}
+          />
+          <Input
+            label="Description (optional)"
+            name="description"
+            value={form.description}
+            onChange={handleChange}
+            placeholder="e.g. Tuition – Term 1"
           />
           <Input
             label="Amount (GHS)"
             name="amount"
             type="number"
+            min="0"
+            step="0.01"
             value={form.amount}
             onChange={handleChange}
             required
           />
-          <Select
-            label="Term"
-            name="term"
-            value={form.term}
-            onChange={handleChange}
-            options={["Term 1", "Term 2", "Term 3"]}
-          />
+          <div className="grid grid-cols-2 gap-4">
+            <Select
+              label="Term"
+              name="term"
+              value={form.term}
+              onChange={handleChange}
+              options={["Term 1", "Term 2", "Term 3"]}
+            />
+            <Select
+              label="Academic Year"
+              name="academic_year"
+              value={form.academic_year}
+              onChange={handleChange}
+              options={["2024/2025", "2023/2024"]}
+            />
+          </div>
           <Input
             label="Due Date"
             name="due_date"
             type="date"
             value={form.due_date}
             onChange={handleChange}
-            required
           />
-          <div className="flex gap-3 justify-end">
+          <div className="flex gap-3 justify-end pt-2">
             <Button
               variant="ghost"
               type="button"
@@ -479,12 +647,12 @@ export const AdminFees = () => {
 
 // ─── Admin Blog ───────────────────────────────────────────────────────────────
 export const AdminBlog = () => {
-  const [posts, setPosts] = useState(MOCK_BLOG_POSTS);
+  const [posts, setPosts] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [delTarget, setDelTarget] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
+  const EMPTY = {
     title: "",
     category: "news",
     excerpt: "",
@@ -492,30 +660,31 @@ export const AdminBlog = () => {
     image: "",
     author: "",
     is_published: true,
-  });
+  };
+  const [form, setForm] = useState(EMPTY);
 
   useEffect(() => {
-    if (editing)
-      setForm({
-        title: editing.title,
-        category: editing.category,
-        excerpt: editing.excerpt,
-        content: editing.content || "",
-        image: editing.image,
-        author: editing.author,
-        is_published: true,
-      });
-    else
-      setForm({
-        title: "",
-        category: "news",
-        excerpt: "",
-        content: "",
-        image: "",
-        author: "",
-        is_published: true,
-      });
-  }, [editing]);
+    blogService
+      .getAll()
+      .then(setPosts)
+      .catch(() => toast.error("Unable to load blog posts."));
+  }, []);
+
+  useEffect(() => {
+    setForm(
+      editing
+        ? {
+            title: editing.title,
+            category: editing.category,
+            excerpt: editing.excerpt,
+            content: editing.content || "",
+            image: editing.image || "",
+            author: editing.author,
+            is_published: true,
+          }
+        : EMPTY,
+    );
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleChange = (e) =>
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
@@ -529,8 +698,14 @@ export const AdminBlog = () => {
         slug: slugify(form.title),
         published_at: new Date().toISOString(),
       };
-      if (editing) await blogService.update(editing.id, payload);
-      else await blogService.create(payload);
+      const result = editing
+        ? await blogService.update(editing.id, payload)
+        : await blogService.create(payload);
+      setPosts((prev) =>
+        editing
+          ? prev.map((p) => (p.id === result.id ? result : p))
+          : [result, ...prev],
+      );
       toast.success(editing ? "Post updated." : "Post published.");
       setShowForm(false);
       setEditing(null);
@@ -553,6 +728,13 @@ export const AdminBlog = () => {
     }
   };
 
+  const blogCategoryOptions = BLOG_CATEGORIES
+    ? BLOG_CATEGORIES.filter((c) => c.id !== "all").map((c) => ({
+        value: c.id,
+        label: c.label,
+      }))
+    : [{ value: "news", label: "News" }];
+
   return (
     <DashboardLayout navItems={ADMIN_NAV} role="admin" title="Blog">
       <div className="space-y-5">
@@ -570,23 +752,37 @@ export const AdminBlog = () => {
         </div>
         <div className="dashboard-card">
           <div className="space-y-3">
+            {posts.length === 0 && (
+              <p className="font-sans text-sm text-gray-400 text-center py-8">
+                No posts yet.
+              </p>
+            )}
             {posts.map((post) => (
               <div
                 key={post.id}
                 className="flex items-center gap-4 p-4 border border-gray-200 rounded-sm hover:bg-gray-50"
               >
-                <img
-                  src={post.image}
-                  alt={post.title}
-                  className="w-16 h-12 object-cover rounded-sm flex-shrink-0"
-                />
+                {post.image ? (
+                  <img
+                    src={post.image}
+                    alt={post.title}
+                    className="w-16 h-12 object-cover rounded-sm flex-shrink-0"
+                    onError={(e) => {
+                      e.target.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <div className="w-16 h-12 bg-gray-100 rounded-sm flex-shrink-0 flex items-center justify-center">
+                    <Image size={18} className="text-gray-300" />
+                  </div>
+                )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-sans text-sm font-600 text-navy-900 truncate">
+                  <p className="font-sans text-sm font-semibold text-navy-900 truncate">
                     {post.title}
                   </p>
                   <div className="flex items-center gap-3 mt-0.5">
                     <span className="font-sans text-xs text-gray-400">
-                      {formatDate(post.publishedAt)}
+                      {formatDate(post.published_at)}
                     </span>
                     <Badge variant="info" className="capitalize">
                       {post.category}
@@ -616,6 +812,7 @@ export const AdminBlog = () => {
           </div>
         </div>
       </div>
+
       <Modal
         isOpen={showForm}
         onClose={() => {
@@ -639,9 +836,7 @@ export const AdminBlog = () => {
               name="category"
               value={form.category}
               onChange={handleChange}
-              options={BLOG_CATEGORIES.filter((c) => c.id !== "all").map(
-                (c) => ({ value: c.id, label: c.label }),
-              )}
+              options={blogCategoryOptions}
             />
             <Input
               label="Author"
@@ -651,12 +846,12 @@ export const AdminBlog = () => {
               required
             />
           </div>
-          <Input
-            label="Featured Image URL"
-            name="image"
+          <ImageUploadField
+            label="Featured Image"
             value={form.image}
-            onChange={handleChange}
-            placeholder="https://..."
+            onChange={(url) => setForm((p) => ({ ...p, image: url }))}
+            bucket="gallery"
+            hint="Upload from laptop or paste a URL"
           />
           <Textarea
             label="Excerpt"
@@ -688,6 +883,7 @@ export const AdminBlog = () => {
           </div>
         </form>
       </Modal>
+
       <ConfirmModal
         isOpen={!!delTarget}
         onClose={() => setDelTarget(null)}
@@ -703,28 +899,36 @@ export const AdminBlog = () => {
 
 // ─── Admin Gallery ────────────────────────────────────────────────────────────
 export const AdminGallery = () => {
-  const [images, setImages] = useState(MOCK_GALLERY);
+  const [images, setImages] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [delTarget, setDelTarget] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
     title: "",
     category: "campus",
     image: "",
   });
-  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    galleryService
+      .getAll()
+      .then(setImages)
+      .catch(() => toast.error("Unable to load gallery."));
+  }, []);
 
   const handleChange = (e) =>
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.image) {
+      toast.error("Please provide an image URL or upload a file.");
+      return;
+    }
     setLoading(true);
     try {
-      const data = await galleryService.create({
-        ...form,
-        created_at: new Date().toISOString(),
-      });
-      setImages((p) => [{ id: data?.id || Date.now(), ...form }, ...p]);
+      const data = await galleryService.create(form);
+      setImages((p) => [data, ...p]);
       toast.success("Image added to gallery.");
       setShowForm(false);
       setForm({ title: "", category: "campus", image: "" });
@@ -747,6 +951,13 @@ export const AdminGallery = () => {
     }
   };
 
+  const galleryCategoryOptions = GALLERY_CATEGORIES
+    ? GALLERY_CATEGORIES.filter((c) => c.id !== "all").map((c) => ({
+        value: c.id,
+        label: c.label,
+      }))
+    : ["campus", "events", "sports", "academics"];
+
   return (
     <DashboardLayout navItems={ADMIN_NAV} role="admin" title="Gallery">
       <div className="space-y-5">
@@ -759,17 +970,31 @@ export const AdminGallery = () => {
           </Button>
         </div>
         <div className="dashboard-card">
+          {images.length === 0 && (
+            <div className="text-center py-12 text-gray-400 font-sans text-sm">
+              No images yet. Add your first image above.
+            </div>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {images.map((img) => (
               <div
                 key={img.id}
                 className="relative group overflow-hidden rounded-sm border border-gray-200"
               >
-                <img
-                  src={img.image}
-                  alt={img.title}
-                  className="w-full h-32 object-cover"
-                />
+                {img.image ? (
+                  <img
+                    src={img.image}
+                    alt={img.title}
+                    className="w-full h-32 object-cover"
+                    onError={(e) => {
+                      e.target.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-32 bg-gray-100 flex items-center justify-center">
+                    <Image size={24} className="text-gray-300" />
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-navy-950/0 group-hover:bg-navy-950/60 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
                   <button
                     onClick={() => setDelTarget(img)}
@@ -779,7 +1004,7 @@ export const AdminGallery = () => {
                   </button>
                 </div>
                 <div className="p-2 bg-white">
-                  <p className="font-sans text-xs text-navy-900 font-500 truncate">
+                  <p className="font-sans text-xs text-navy-900 font-medium truncate">
                     {img.title}
                   </p>
                   <p className="font-sans text-xs text-gray-400 capitalize">
@@ -791,6 +1016,7 @@ export const AdminGallery = () => {
           </div>
         </div>
       </div>
+
       <Modal
         isOpen={showForm}
         onClose={() => setShowForm(false)}
@@ -809,29 +1035,15 @@ export const AdminGallery = () => {
             name="category"
             value={form.category}
             onChange={handleChange}
-            options={GALLERY_CATEGORIES.filter((c) => c.id !== "all").map(
-              (c) => ({ value: c.id, label: c.label }),
-            )}
+            options={galleryCategoryOptions}
           />
-          <Input
-            label="Image URL"
-            name="image"
+          <ImageUploadField
+            label="Image"
             value={form.image}
-            onChange={handleChange}
-            required
-            placeholder="https://..."
-            hint="Paste a direct image URL or upload to Supabase Storage"
+            onChange={(url) => setForm((p) => ({ ...p, image: url }))}
+            bucket="gallery"
+            hint="Upload a photo from your laptop, or paste an image URL"
           />
-          {form.image && (
-            <img
-              src={form.image}
-              alt="Preview"
-              className="mt-2 h-32 w-full object-cover rounded-sm"
-              onError={(e) => {
-                e.target.style.display = "none";
-              }}
-            />
-          )}
           <div className="flex gap-3 justify-end mt-4">
             <Button
               variant="ghost"
@@ -846,6 +1058,7 @@ export const AdminGallery = () => {
           </div>
         </form>
       </Modal>
+
       <ConfirmModal
         isOpen={!!delTarget}
         onClose={() => setDelTarget(null)}

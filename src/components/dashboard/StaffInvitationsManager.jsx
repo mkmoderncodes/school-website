@@ -10,6 +10,7 @@ import {
   Send,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import { staffInvitationService } from "../../services/supabaseService";
 import { Input, Select } from "../forms/FormFields";
 import Button from "../ui/Button";
 import { Badge } from "../common";
@@ -39,15 +40,12 @@ const StaffInvitationsManager = () => {
     setFetching(true);
     try {
       if (isSupabaseConfigured) {
-        const { data, error } = await supabase
-          .from("staff_invitations")
-          .select("*")
-          .order("created_at", { ascending: false });
-        if (error) throw error;
-        if (data) setInvitations(data);
+        const data = await staffInvitationService.getAll();
+        setInvitations(data);
       }
     } catch (err) {
       console.error("Could not fetch invitations:", err);
+      toast.error("Unable to fetch staff invitations.");
     } finally {
       setFetching(false);
     }
@@ -133,28 +131,18 @@ const StaffInvitationsManager = () => {
       if (isSupabaseConfigured) {
         const expiresAt = new Date();
         expiresAt.setDate(expiresAt.getDate() + 7);
-        const { data, error } = await supabase
-          .from("staff_invitations")
-          .insert([
-            {
-              email: form.email.toLowerCase().trim(),
-              role: form.role,
-              full_name: form.full_name.trim(),
-              department: form.department.trim(),
-              expires_at: expiresAt.toISOString(),
-              used: false,
-            },
-          ])
-          .select()
-          .single();
 
-        if (error) {
-          if (error.code === "23505")
-            throw new Error("An invitation for this email already exists.");
-          throw error;
-        }
-        created = data;
-        setInvitations((prev) => [data, ...prev]);
+        created = await staffInvitationService.create({
+          email: form.email.toLowerCase().trim(),
+          role: form.role,
+          full_name: form.full_name.trim(),
+          department: form.department.trim(),
+          expires_at: expiresAt.toISOString(),
+        });
+
+        setInvitations((prev) => [created, ...prev]);
+
+        toast.success(`Invitation created for ${form.email}`);
       } else {
         created = {
           id: Date.now().toString(),
@@ -164,11 +152,9 @@ const StaffInvitationsManager = () => {
           expires_at: "",
         };
         setInvitations((prev) => [created, ...prev]);
+        toast.success(`Invitation created for ${form.email}`);
       }
 
-      toast.success(`Invitation created for ${form.email}`);
-
-      // Immediately offer to send the email
       const shouldSend = window.confirm(
         `Invitation created!\n\nWould you like to open your email app now to send the invite to ${form.email}?`,
       );
@@ -177,7 +163,8 @@ const StaffInvitationsManager = () => {
       setShowForm(false);
       setForm({ email: "", role: "teacher", full_name: "", department: "" });
     } catch (err) {
-      toast.error(err.message || "Failed to create invitation");
+      console.error("Create staff error:", err);
+      toast.error(err.message || "Failed to create staff invitation");
     } finally {
       setLoading(false);
     }

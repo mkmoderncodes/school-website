@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 
-// ─── Mock fallback data (used when Supabase is not configured) ────────────────
+// ─── Mock fallback data — used ONLY when Supabase is not configured ───────────
 const MOCK_CHILDREN = [
   {
     id: "mock-c1",
@@ -19,7 +19,6 @@ const MOCK_CHILDREN = [
     avatar_url: null,
   },
 ];
-
 const MOCK_ATTENDANCE = [
   { id: 1, date: "2024-11-25", status: "present", reason: null },
   { id: 2, date: "2024-11-22", status: "present", reason: null },
@@ -30,7 +29,6 @@ const MOCK_ATTENDANCE = [
   { id: 7, date: "2024-11-15", status: "present", reason: null },
   { id: 8, date: "2024-11-14", status: "present", reason: null },
 ];
-
 const MOCK_RESULTS = [
   {
     id: 1,
@@ -96,43 +94,48 @@ const MOCK_RESULTS = [
     academic_year: "2024/2025",
   },
 ];
-
 const MOCK_FEES = [
   {
     id: 1,
     description: "Tuition Fee – Term 2",
+    fee_type: "Tuition",
     amount: 2500,
+    amount_paid: 2500,
     status: "paid",
-    paid_date: "2024-09-05",
     term: "Term 2",
+    due_date: null,
   },
   {
     id: 2,
     description: "Activity Fee – Term 2",
+    fee_type: "Activity Fee",
     amount: 500,
+    amount_paid: 500,
     status: "paid",
-    paid_date: "2024-09-05",
     term: "Term 2",
+    due_date: null,
   },
   {
     id: 3,
     description: "Development Levy – Term 2",
+    fee_type: "Development Levy",
     amount: 300,
+    amount_paid: 0,
     status: "unpaid",
-    due_date: "2025-01-15",
     term: "Term 2",
+    due_date: "2025-01-15",
   },
   {
     id: 4,
     description: "Bus Fee – Term 2",
+    fee_type: "Bus Fee",
     amount: 800,
-    status: "partial",
     amount_paid: 400,
-    due_date: "2025-01-15",
+    status: "partial",
     term: "Term 2",
+    due_date: "2025-01-15",
   },
 ];
-
 const MOCK_HOMEWORK = [
   {
     id: 1,
@@ -167,7 +170,6 @@ const MOCK_HOMEWORK = [
     teacher: "Mr. Quaye",
   },
 ];
-
 const MOCK_NOTICES = [
   {
     id: 1,
@@ -196,70 +198,116 @@ const MOCK_NOTICES = [
 ];
 
 // ─── useParentChildren ────────────────────────────────────────────────────────
-/**
- * Fetches children belonging to the currently logged-in parent.
- * Uses RLS: students.parent_id = auth.uid() — enforced at database level.
- */
 export const useParentChildren = () => {
   const { user } = useAuth();
   const [children, setChildren] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const channelRef = useRef(null);
 
-  useEffect(() => {
+  const fetchChildren = useCallback(async () => {
     if (!user) {
       setLoading(false);
       return;
     }
-
     if (!isSupabaseConfigured) {
-      // Dev mode — use mock data
       setChildren(MOCK_CHILDREN);
       setLoading(false);
       return;
     }
 
-    const fetch = async () => {
-      try {
-        // RLS ensures this only returns students where parent_id = auth.uid()
-        const { data, error: err } = await supabase
-          .from("students")
-          .select(
-            `
-            id,
-            student_id,
+    try {
+      // Primary: students where parent_id matches the logged-in user's profile id
+      const { data: direct, error: directErr } = await supabase
+        .from("students")
+        .select(
+          `
+          id, student_id,
+          classes ( name ),
+          profiles!students_profile_id_fkey ( full_name, avatar_url )
+        `,
+        )
+        .eq("parent_id", user.id);
+
+      if (directErr) throw directErr;
+
+      let allChildren = (direct || []).map((s) => ({
+        id: s.id,
+        name: s.profiles?.full_name || "Unknown Student",
+        class_name: s.classes?.name || "Unknown Class",
+        student_id: s.student_id,
+        avatar_url: s.profiles?.avatar_url || null,
+      }));
+
+      // Secondary: parent_student_links (explicit many-to-many links)
+      const { data: linked } = await supabase
+        .from("parent_student_links")
+        .select(
+          `
+          student_id,
+          students (
+            id, student_id,
             classes ( name ),
-            profiles ( full_name, avatar_url )
-          `,
+            profiles!students_profile_id_fkey ( full_name, avatar_url )
           )
-          .eq("parent_id", user.id);
+        `,
+        )
+        .eq("parent_id", user.id);
 
-        if (err) throw err;
-
-        const mapped = (data || []).map((s) => ({
-          id: s.id,
-          name: s.profiles?.full_name || "Unknown Student",
-          class_name: s.classes?.name || "Unknown Class",
-          student_id: s.student_id,
-          avatar_url: s.profiles?.avatar_url || null,
-        }));
-
-        // If no children are linked yet, show a helpful empty state rather than crashing
-        setChildren(mapped);
-      } catch (err) {
-        console.error("useParentChildren error:", err);
-        setError(err.message);
-        // Fall back to empty — don't show another parent's data
-        setChildren([]);
-      } finally {
-        setLoading(false);
+      if (linked?.length) {
+        const linkedIds = new Set(allChildren.map((c) => c.id));
+        for (const link of linked) {
+          const s = link.students;
+          if (s && !linkedIds.has(s.id)) {
+            allChildren.push({
+              id: s.id,
+              name: s.profiles?.full_name || "Unknown Student",
+              class_name: s.classes?.name || "Unknown Class",
+              student_id: s.student_id,
+              avatar_url: s.profiles?.avatar_url || null,
+            });
+            linkedIds.add(s.id);
+          }
+        }
       }
-    };
 
-    fetch();
+      setChildren(allChildren);
+      setError(null);
+    } catch (err) {
+      console.error("useParentChildren error:", err);
+      setError(err.message);
+      setChildren([]);
+    } finally {
+      setLoading(false);
+    }
   }, [user]);
 
-  return { children, loading, error };
+  useEffect(() => {
+    fetchChildren();
+    if (!isSupabaseConfigured || !user) return;
+
+    if (channelRef.current) supabase.removeChannel(channelRef.current);
+
+    channelRef.current = supabase
+      .channel(`parent-children-${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "students" },
+        fetchChildren,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "parent_student_links" },
+        fetchChildren,
+      )
+      .subscribe();
+
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, [fetchChildren, user]);
+
+  return { children, loading, error, refetch: fetchChildren };
 };
 
 // ─── useChildAttendance ───────────────────────────────────────────────────────
@@ -270,41 +318,63 @@ export const useChildAttendance = (
 ) => {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  const channelRef = useRef(null);
 
-  const fetch = useCallback(async () => {
+  const fetchAttendance = useCallback(async () => {
     if (!childId) {
       setLoading(false);
       return;
     }
-
     if (!isSupabaseConfigured || childId.startsWith("mock-")) {
       setRecords(MOCK_ATTENDANCE);
       setLoading(false);
       return;
     }
-
     try {
       const { data, error } = await supabase
         .from("attendance")
-        .select("id, date, status, reason")
+        .select("id, date, status, reason, term, academic_year")
         .eq("student_id", childId)
         .eq("academic_year", year)
         .eq("term", term)
         .order("date", { ascending: false });
-
       if (error) throw error;
       setRecords(data || []);
-    } catch {
-      setRecords(MOCK_ATTENDANCE);
+    } catch (err) {
+      console.error("useChildAttendance error:", err);
+      setRecords([]);
     } finally {
       setLoading(false);
     }
   }, [childId, term, year]);
 
   useEffect(() => {
-    fetch();
-  }, [fetch]);
-  return { records, loading, refetch: fetch };
+    setLoading(true);
+    fetchAttendance();
+    if (!isSupabaseConfigured || !childId || childId.startsWith("mock-"))
+      return;
+
+    if (channelRef.current) supabase.removeChannel(channelRef.current);
+    channelRef.current = supabase
+      .channel(`attendance-parent-${childId}-${term}-${year}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "attendance",
+          filter: `student_id=eq.${childId}`,
+        },
+        fetchAttendance,
+      )
+      .subscribe();
+
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, [fetchAttendance, childId, term, year]);
+
+  return { records, loading, refetch: fetchAttendance };
 };
 
 // ─── useChildResults ──────────────────────────────────────────────────────────
@@ -315,207 +385,294 @@ export const useChildResults = (
 ) => {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
+  const channelRef = useRef(null);
 
-  useEffect(() => {
+  const fetchResults = useCallback(async () => {
     if (!childId) {
       setLoading(false);
       return;
     }
-
     if (!isSupabaseConfigured || childId.startsWith("mock-")) {
       setResults(MOCK_RESULTS);
       setLoading(false);
       return;
     }
-
-    const fetch = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("results")
-          .select(
-            `
-            id,
-            class_score,
-            exam_score,
-            total_score,
-            term,
-            academic_year,
-            subjects ( name )
-          `,
-          )
-          .eq("student_id", childId)
-          .eq("academic_year", year)
-          .eq("term", term);
-
-        if (error) throw error;
-
-        const mapped = (data || []).map((r) => ({
+    try {
+      const { data, error } = await supabase
+        .from("results")
+        .select(
+          "id, class_score, exam_score, total_score, term, academic_year, subjects ( name )",
+        )
+        .eq("student_id", childId)
+        .eq("academic_year", year)
+        .eq("term", term);
+      if (error) throw error;
+      setResults(
+        (data || []).map((r) => ({
           ...r,
           subject_name: r.subjects?.name || "Unknown Subject",
-        }));
-        setResults(mapped.length ? mapped : MOCK_RESULTS);
-      } catch {
-        setResults(MOCK_RESULTS);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetch();
+        })),
+      );
+    } catch (err) {
+      console.error("useChildResults error:", err);
+      setResults([]);
+    } finally {
+      setLoading(false);
+    }
   }, [childId, term, year]);
 
-  return { results, loading };
+  useEffect(() => {
+    setLoading(true);
+    fetchResults();
+    if (!isSupabaseConfigured || !childId || childId.startsWith("mock-"))
+      return;
+
+    if (channelRef.current) supabase.removeChannel(channelRef.current);
+    channelRef.current = supabase
+      .channel(`results-parent-${childId}-${term}-${year}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "results",
+          filter: `student_id=eq.${childId}`,
+        },
+        fetchResults,
+      )
+      .subscribe();
+
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, [fetchResults, childId, term, year]);
+
+  return { results, loading, refetch: fetchResults };
 };
 
 // ─── useChildFees ─────────────────────────────────────────────────────────────
 export const useChildFees = (childId) => {
   const [fees, setFees] = useState([]);
   const [loading, setLoading] = useState(true);
+  const channelRef = useRef(null);
 
-  useEffect(() => {
+  const fetchFees = useCallback(async () => {
     if (!childId) {
       setLoading(false);
       return;
     }
-
     if (!isSupabaseConfigured || childId.startsWith("mock-")) {
       setFees(MOCK_FEES);
       setLoading(false);
       return;
     }
-
-    const fetch = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("fees")
-          .select(
-            "id, fee_type, description, amount, amount_paid, status, term, academic_year, due_date",
-          )
-          .eq("student_id", childId)
-          .order("due_date", { ascending: false });
-
-        if (error) throw error;
-        setFees(data?.length ? data : MOCK_FEES);
-      } catch {
-        setFees(MOCK_FEES);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetch();
+    try {
+      const { data, error } = await supabase
+        .from("fees")
+        .select(
+          "id, fee_type, description, amount, amount_paid, status, term, academic_year, due_date, created_at",
+        )
+        .eq("student_id", childId)
+        .order("due_date", { ascending: false });
+      if (error) throw error;
+      setFees(data || []);
+    } catch (err) {
+      console.error("useChildFees error:", err);
+      setFees([]);
+    } finally {
+      setLoading(false);
+    }
   }, [childId]);
 
-  return { fees, loading };
+  useEffect(() => {
+    setLoading(true);
+    fetchFees();
+    if (!isSupabaseConfigured || !childId || childId.startsWith("mock-"))
+      return;
+
+    if (channelRef.current) supabase.removeChannel(channelRef.current);
+    channelRef.current = supabase
+      .channel(`fees-parent-${childId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "fees",
+          filter: `student_id=eq.${childId}`,
+        },
+        fetchFees,
+      )
+      .subscribe();
+
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, [fetchFees, childId]);
+
+  return { fees, loading, refetch: fetchFees };
 };
 
 // ─── useChildHomework ─────────────────────────────────────────────────────────
 export const useChildHomework = (childId) => {
   const [homework, setHomework] = useState([]);
   const [loading, setLoading] = useState(true);
+  const channelRef = useRef(null);
 
-  useEffect(() => {
+  const fetchHomework = useCallback(async () => {
     if (!childId) {
       setLoading(false);
       return;
     }
-
     if (!isSupabaseConfigured || childId.startsWith("mock-")) {
       setHomework(MOCK_HOMEWORK);
       setLoading(false);
       return;
     }
+    try {
+      const { data: student, error: studentErr } = await supabase
+        .from("students")
+        .select("class_id")
+        .eq("id", childId)
+        .single();
+      if (studentErr) throw studentErr;
+      if (!student?.class_id) {
+        setHomework([]);
+        setLoading(false);
+        return;
+      }
 
-    const fetch = async () => {
-      try {
-        // Get the student's class_id first, then fetch assignments for that class
-        const { data: student } = await supabase
-          .from("students")
-          .select("class_id")
-          .eq("id", childId)
-          .single();
+      const { data, error } = await supabase
+        .from("assignments")
+        .select(
+          `
+          id, title, description, due_date, term,
+          subjects ( name ),
+          teachers ( profiles ( full_name ) ),
+          assignment_submissions ( id, status, submitted_at, grade, student_id )
+        `,
+        )
+        .eq("class_id", student.class_id)
+        .order("due_date", { ascending: true });
+      if (error) throw error;
 
-        if (!student?.class_id) {
-          setHomework([]);
-          setLoading(false);
-          return;
+      const today = new Date().toISOString().split("T")[0];
+      const mapped = (data || []).map((a) => {
+        const submission = (a.assignment_submissions || []).find(
+          (sub) => sub.student_id === childId,
+        );
+        let status = "pending";
+        if (submission) {
+          status = submission.status || "submitted";
+        } else if (a.due_date && a.due_date < today) {
+          status = "overdue";
         }
-
-        const { data, error } = await supabase
-          .from("assignments")
-          .select(
-            `id, title, description, due_date, subjects ( name ), teachers ( profiles ( full_name ) )`,
-          )
-          .eq("class_id", student.class_id)
-          .order("due_date", { ascending: true });
-
-        if (error) throw error;
-
-        const mapped = (data || []).map((a) => ({
+        return {
           id: a.id,
           subject: a.subjects?.name || "Unknown",
           title: a.title,
+          description: a.description || "",
           dueDate: a.due_date,
           teacher: a.teachers?.profiles?.full_name || "Unknown",
-          status: "pending", // submission status would need assignment_submissions join
-        }));
-        setHomework(mapped.length ? mapped : MOCK_HOMEWORK);
-      } catch {
-        setHomework(MOCK_HOMEWORK);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetch();
+          status,
+          grade: submission?.grade || null,
+        };
+      });
+      setHomework(mapped);
+    } catch (err) {
+      console.error("useChildHomework error:", err);
+      setHomework([]);
+    } finally {
+      setLoading(false);
+    }
   }, [childId]);
 
-  return { homework, loading };
+  useEffect(() => {
+    setLoading(true);
+    fetchHomework();
+    if (!isSupabaseConfigured || !childId || childId.startsWith("mock-"))
+      return;
+
+    if (channelRef.current) supabase.removeChannel(channelRef.current);
+    channelRef.current = supabase
+      .channel(`homework-parent-${childId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "assignments" },
+        fetchHomework,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "assignment_submissions" },
+        fetchHomework,
+      )
+      .subscribe();
+
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, [fetchHomework, childId]);
+
+  return { homework, loading, refetch: fetchHomework };
 };
 
 // ─── useSchoolNotices ─────────────────────────────────────────────────────────
 export const useSchoolNotices = () => {
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const channelRef = useRef(null);
 
-  useEffect(() => {
+  const fetchNotices = useCallback(async () => {
     if (!isSupabaseConfigured) {
       setNotices(MOCK_NOTICES);
       setLoading(false);
       return;
     }
+    try {
+      const { data, error } = await supabase
+        .from("announcements")
+        .select("id, title, content, priority, created_at, audience")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) throw error;
 
-    const fetch = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("announcements")
-          .select("id, title, content, priority, created_at")
-          .or('audience.cs.{"all"},audience.cs.{"parents"}')
-          .eq("is_active", true)
-          .order("created_at", { ascending: false })
-          .limit(20);
+      const filtered = (data || []).filter((n) => {
+        const aud = Array.isArray(n.audience) ? n.audience : [n.audience];
+        return aud.includes("all") || aud.includes("parents");
+      });
 
-        if (error) throw error;
-        const mapped = (data || []).map((n) => ({
+      setNotices(
+        filtered.map((n) => ({
           ...n,
-          date: n.created_at?.split("T")[0],
-        }));
-        setNotices(mapped.length ? mapped : MOCK_NOTICES);
-      } catch {
-        setNotices(MOCK_NOTICES);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetch();
+          date: n.created_at?.split("T")[0] || "",
+        })),
+      );
+    } catch (err) {
+      console.error("useSchoolNotices error:", err);
+      setNotices([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  return { notices, loading };
-};
+  useEffect(() => {
+    fetchNotices();
+    if (!isSupabaseConfigured) return;
 
-// ─── Export mock data for use in components when needed ───────────────────────
-export {
-  MOCK_CHILDREN,
-  MOCK_ATTENDANCE,
-  MOCK_RESULTS,
-  MOCK_FEES,
-  MOCK_HOMEWORK,
-  MOCK_NOTICES,
+    channelRef.current = supabase
+      .channel("notices-parent")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "announcements" },
+        fetchNotices,
+      )
+      .subscribe();
+
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, [fetchNotices]);
+
+  return { notices, loading, refetch: fetchNotices };
 };

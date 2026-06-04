@@ -29,41 +29,18 @@ import {
   useSchoolNotices,
 } from "../../hooks/useParentPortal";
 
-// ─── Timetable mock (no live timetable hook needed for parents) ───────────────
-const MOCK_TIMETABLE_PARENT = [
-  { day: "Monday", period: 1, subject: "Mathematics" },
-  { day: "Monday", period: 2, subject: "English Language" },
-  { day: "Monday", period: 5, subject: "Integrated Science" },
-  { day: "Monday", period: 6, subject: "Social Studies" },
-  { day: "Tuesday", period: 1, subject: "ICT" },
-  { day: "Tuesday", period: 2, subject: "Mathematics" },
-  { day: "Tuesday", period: 5, subject: "French" },
-  { day: "Tuesday", period: 6, subject: "RME" },
-  { day: "Wednesday", period: 1, subject: "English Language" },
-  { day: "Wednesday", period: 2, subject: "Integrated Science" },
-  { day: "Wednesday", period: 5, subject: "Social Studies" },
-  { day: "Wednesday", period: 6, subject: "Mathematics" },
-  { day: "Thursday", period: 1, subject: "French" },
-  { day: "Thursday", period: 2, subject: "ICT" },
-  { day: "Thursday", period: 5, subject: "English Language" },
-  { day: "Thursday", period: 6, subject: "Integrated Science" },
-  { day: "Friday", period: 1, subject: "RME" },
-  { day: "Friday", period: 2, subject: "Physical Education" },
-  { day: "Friday", period: 5, subject: "Mathematics" },
-  { day: "Friday", period: 6, subject: "Social Studies" },
-];
+// ─── Normalise helpers (handle both live and legacy field names) ──────────────
 
-// ─── Normalise result row so Table works with both mock and live data ─────────
 const normaliseResult = (r) => ({
   id: r.id,
-  subject: r.subject_name || r.subject || "—",
+  subject: r.subject_name || r.subjects?.name || r.subject || "—",
   classScore: r.class_score ?? r.classScore ?? 0,
   examScore: r.exam_score ?? r.examScore ?? 0,
   total: r.total_score ?? r.total ?? 0,
   term: r.term,
+  year: r.academic_year,
 });
 
-// ─── Normalise attendance row ─────────────────────────────────────────────────
 const normaliseAttendance = (a) => ({
   id: a.id,
   date: a.date,
@@ -71,13 +48,12 @@ const normaliseAttendance = (a) => ({
   reason: a.reason || null,
 });
 
-// ─── Normalise fee row ────────────────────────────────────────────────────────
 const normaliseFee = (f) => ({
   id: f.id,
   description: f.description || f.fee_type || "—",
   term: f.term,
-  amount: f.amount,
-  amount_paid: f.amount_paid || 0,
+  amount: Number(f.amount) || 0,
+  amount_paid: Number(f.amount_paid) || 0,
   status: f.status,
   paid_date: f.paid_date || null,
   due_date: f.due_date || null,
@@ -130,7 +106,7 @@ const ChildSelector = ({ children, loading, selected, onSelect }) => {
                 : "bg-navy-100 text-navy-800"
             }`}
           >
-            {(child.name || "U")[0]}
+            {(child.name || "U")[0].toUpperCase()}
           </div>
           <div className="text-left">
             <p className="font-sans text-sm font-semibold">{child.name}</p>
@@ -152,7 +128,6 @@ export const ParentDashboard = () => {
   const { children, loading: childrenLoading } = useParentChildren();
   const [selectedChild, setSelectedChild] = useState(null);
 
-  // Select first child once loaded
   useEffect(() => {
     if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
   }, [children, selectedChild]);
@@ -182,7 +157,7 @@ export const ParentDashboard = () => {
     : 0;
   const unpaidFees = normFees
     .filter((f) => f.status !== "paid")
-    .reduce((s, f) => s + (f.amount - (f.amount_paid || 0)), 0);
+    .reduce((s, f) => s + (f.amount - f.amount_paid), 0);
   const pendingHW = homework.filter(
     (h) => h.status === "pending" || h.status === "overdue",
   ).length;
@@ -251,39 +226,40 @@ export const ParentDashboard = () => {
                   </Link>
                 </div>
                 <div className="space-y-3">
-                  {normResults.slice(0, 5).map((r) => {
-                    const grade = getGrade(r.total);
-                    return (
-                      <div
-                        key={r.id}
-                        className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
-                      >
-                        <span className="font-sans text-sm text-navy-800">
-                          {r.subject}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          <span className="font-sans text-sm font-semibold text-navy-900">
-                            {r.total}%
-                          </span>
-                          <Badge
-                            variant={
-                              r.total >= 70
-                                ? "success"
-                                : r.total >= 50
-                                  ? "warning"
-                                  : "danger"
-                            }
-                          >
-                            {grade.grade}
-                          </Badge>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {normResults.length === 0 && (
+                  {normResults.length === 0 ? (
                     <p className="font-sans text-xs text-gray-400 text-center py-4">
                       No results recorded yet.
                     </p>
+                  ) : (
+                    normResults.slice(0, 5).map((r) => {
+                      const grade = getGrade(r.total);
+                      return (
+                        <div
+                          key={r.id}
+                          className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
+                        >
+                          <span className="font-sans text-sm text-navy-800">
+                            {r.subject}
+                          </span>
+                          <div className="flex items-center gap-3">
+                            <span className="font-sans text-sm font-semibold text-navy-900">
+                              {r.total}%
+                            </span>
+                            <Badge
+                              variant={
+                                r.total >= 70
+                                  ? "success"
+                                  : r.total >= 50
+                                    ? "warning"
+                                    : "danger"
+                              }
+                            >
+                              {grade.grade}
+                            </Badge>
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -311,10 +287,15 @@ export const ParentDashboard = () => {
                         {n.title}
                       </p>
                       <p className="font-sans text-xs text-gray-500 mt-0.5">
-                        {formatDate(n.date)}
+                        {formatDate(n.date || n.created_at)}
                       </p>
                     </div>
                   ))}
+                  {notices.length === 0 && (
+                    <p className="font-sans text-xs text-gray-400 text-center py-4">
+                      No notices at this time.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -332,36 +313,37 @@ export const ParentDashboard = () => {
                   </Link>
                 </div>
                 <div className="space-y-3">
-                  {homework.map((hw) => (
-                    <div
-                      key={hw.id}
-                      className="flex items-start justify-between gap-3 py-2 border-b border-gray-100 last:border-0"
-                    >
-                      <div>
-                        <p className="font-sans text-xs font-semibold text-navy-900">
-                          {hw.title}
-                        </p>
-                        <p className="font-sans text-xs text-gray-400">
-                          {hw.subject} · Due: {formatDate(hw.dueDate)}
-                        </p>
-                      </div>
-                      <Badge
-                        variant={
-                          hw.status === "submitted"
-                            ? "success"
-                            : hw.status === "overdue"
-                              ? "danger"
-                              : "warning"
-                        }
-                      >
-                        {hw.status}
-                      </Badge>
-                    </div>
-                  ))}
-                  {homework.length === 0 && (
+                  {homework.length === 0 ? (
                     <p className="font-sans text-xs text-gray-400 text-center py-4">
                       No assignments yet.
                     </p>
+                  ) : (
+                    homework.slice(0, 4).map((hw) => (
+                      <div
+                        key={hw.id}
+                        className="flex items-start justify-between gap-3 py-2 border-b border-gray-100 last:border-0"
+                      >
+                        <div>
+                          <p className="font-sans text-xs font-semibold text-navy-900">
+                            {hw.title}
+                          </p>
+                          <p className="font-sans text-xs text-gray-400">
+                            {hw.subject} · Due: {formatDate(hw.dueDate)}
+                          </p>
+                        </div>
+                        <Badge
+                          variant={
+                            hw.status === "submitted"
+                              ? "success"
+                              : hw.status === "overdue"
+                                ? "danger"
+                                : "warning"
+                          }
+                        >
+                          {hw.status}
+                        </Badge>
+                      </div>
+                    ))
                   )}
                 </div>
               </div>
@@ -380,29 +362,35 @@ export const ParentDashboard = () => {
                   </Link>
                 </div>
                 <div className="space-y-3">
-                  {normFees.map((fee) => (
-                    <div
-                      key={fee.id}
-                      className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
-                    >
-                      <div>
-                        <p className="font-sans text-xs font-semibold text-navy-800">
-                          {fee.description}
-                        </p>
-                        <p className="font-sans text-xs text-gray-400">
-                          {fee.term}
-                        </p>
+                  {normFees.length === 0 ? (
+                    <p className="font-sans text-xs text-gray-400 text-center py-4">
+                      No fee records found.
+                    </p>
+                  ) : (
+                    normFees.slice(0, 4).map((fee) => (
+                      <div
+                        key={fee.id}
+                        className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
+                      >
+                        <div>
+                          <p className="font-sans text-xs font-semibold text-navy-800">
+                            {fee.description}
+                          </p>
+                          <p className="font-sans text-xs text-gray-400">
+                            {fee.term}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-sans text-xs font-semibold text-navy-900">
+                            {formatCurrency(fee.amount)}
+                          </p>
+                          <Badge className={getPaymentStatusColor(fee.status)}>
+                            {fee.status}
+                          </Badge>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <p className="font-sans text-xs font-semibold text-navy-900">
-                          {formatCurrency(fee.amount)}
-                        </p>
-                        <Badge className={getPaymentStatusColor(fee.status)}>
-                          {fee.status}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
             </div>
@@ -463,7 +451,6 @@ export const ParentAttendance = () => {
           selected={selectedChild}
           onSelect={setSelectedChild}
         />
-
         {selectedChild && (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -500,6 +487,10 @@ export const ParentAttendance = () => {
                 <div className="flex justify-center py-8">
                   <Spinner />
                 </div>
+              ) : attendance.length === 0 ? (
+                <p className="font-sans text-sm text-gray-400 text-center py-8">
+                  No attendance records found for this term.
+                </p>
               ) : (
                 <Table
                   columns={columns}
@@ -519,6 +510,8 @@ export const ParentAttendance = () => {
 export const ParentResults = () => {
   const { children, loading: childrenLoading } = useParentChildren();
   const [selectedChild, setSelectedChild] = useState(null);
+  const [selectedTerm, setSelectedTerm] = useState("Term 1");
+  const [selectedYear, setSelectedYear] = useState("2024/2025");
 
   useEffect(() => {
     if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
@@ -526,6 +519,8 @@ export const ParentResults = () => {
 
   const { results: rawResults, loading: resultsLoading } = useChildResults(
     selectedChild?.id,
+    selectedTerm,
+    selectedYear,
   );
   const results = rawResults.map(normaliseResult);
   const avg = results.length
@@ -580,6 +575,32 @@ export const ParentResults = () => {
 
         {selectedChild && (
           <>
+            {/* Term / year filter */}
+            <div className="flex gap-3">
+              <select
+                value={selectedTerm}
+                onChange={(e) => setSelectedTerm(e.target.value)}
+                className="input-field mb-0 w-32 py-2 text-sm"
+              >
+                {["Term 1", "Term 2", "Term 3"].map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                className="input-field mb-0 w-32 py-2 text-sm"
+              >
+                {["2024/2025", "2023/2024"].map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
               <StatCard
                 label="Average Score"
@@ -600,19 +621,21 @@ export const ParentResults = () => {
                 color="blue"
               />
             </div>
+
             <div className="dashboard-card">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-serif text-lg text-navy-900">
-                  Term 1 Results – {selectedChild.name}
+                  {selectedTerm} Results – {selectedChild.name}
                 </h3>
-                <button className="btn-outline text-xs">
-                  Download Report Card
-                </button>
               </div>
               {resultsLoading ? (
                 <div className="flex justify-center py-8">
                   <Spinner />
                 </div>
+              ) : results.length === 0 ? (
+                <p className="font-sans text-sm text-gray-400 text-center py-8">
+                  No results recorded for this term yet.
+                </p>
               ) : (
                 <>
                   <Table
@@ -620,29 +643,27 @@ export const ParentResults = () => {
                     data={results}
                     emptyMessage="No results recorded yet."
                   />
-                  {results.length > 0 && (
-                    <div className="mt-4 p-4 bg-navy-50 rounded-sm flex items-center justify-between">
-                      <span className="font-sans text-sm font-semibold text-navy-900">
-                        Term Average
+                  <div className="mt-4 p-4 bg-navy-50 rounded-sm flex items-center justify-between">
+                    <span className="font-sans text-sm font-semibold text-navy-900">
+                      Term Average
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="font-serif text-xl text-navy-900">
+                        {avg}%
                       </span>
-                      <div className="flex items-center gap-3">
-                        <span className="font-serif text-xl text-navy-900">
-                          {avg}%
-                        </span>
-                        <Badge
-                          variant={
-                            avg >= 70
-                              ? "success"
-                              : avg >= 50
-                                ? "warning"
-                                : "danger"
-                          }
-                        >
-                          {getGrade(avg).grade} – {getGrade(avg).remark}
-                        </Badge>
-                      </div>
+                      <Badge
+                        variant={
+                          avg >= 70
+                            ? "success"
+                            : avg >= 50
+                              ? "warning"
+                              : "danger"
+                        }
+                      >
+                        {getGrade(avg).grade} – {getGrade(avg).remark}
+                      </Badge>
                     </div>
-                  )}
+                  </div>
                 </>
               )}
             </div>
@@ -735,6 +756,10 @@ export const ParentFees = () => {
                 <div className="flex justify-center py-8">
                   <Spinner />
                 </div>
+              ) : fees.length === 0 ? (
+                <p className="font-sans text-sm text-gray-400 text-center py-8">
+                  No fee records found.
+                </p>
               ) : (
                 <>
                   <Table
@@ -815,51 +840,55 @@ export const ParentHomework = () => {
               <div className="flex justify-center py-8">
                 <Spinner />
               </div>
+            ) : homework.length === 0 ? (
+              <div className="dashboard-card text-center py-10 text-gray-400 font-sans text-sm">
+                No assignments found.
+              </div>
             ) : (
               <div className="space-y-3">
-                {homework.length === 0 ? (
-                  <div className="dashboard-card text-center py-10 text-gray-400 font-sans text-sm">
-                    No assignments found.
-                  </div>
-                ) : (
-                  homework.map((hw) => (
-                    <div
-                      key={hw.id}
-                      className={`dashboard-card border-l-4 ${hw.status === "overdue" ? "border-l-red-500" : hw.status === "submitted" ? "border-l-green-500" : "border-l-yellow-500"}`}
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <p className="font-sans text-xs text-gold-700 uppercase tracking-wide mb-1">
-                            {hw.subject}
-                          </p>
-                          <h4 className="font-serif text-lg text-navy-900 mb-1">
-                            {hw.title}
-                          </h4>
-                          <div className="flex items-center gap-3">
-                            <span className="font-sans text-xs text-gray-400">
-                              Set by: {hw.teacher}
-                            </span>
-                            <span className="font-sans text-xs text-gray-400">
-                              Due: {formatDate(hw.dueDate)}
-                            </span>
-                          </div>
+                {homework.map((hw) => (
+                  <div
+                    key={hw.id}
+                    className={`dashboard-card border-l-4 ${
+                      hw.status === "overdue"
+                        ? "border-l-red-500"
+                        : hw.status === "submitted"
+                          ? "border-l-green-500"
+                          : "border-l-yellow-500"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="font-sans text-xs text-gold-700 uppercase tracking-wide mb-1">
+                          {hw.subject}
+                        </p>
+                        <h4 className="font-serif text-lg text-navy-900 mb-1">
+                          {hw.title}
+                        </h4>
+                        <div className="flex items-center gap-3">
+                          <span className="font-sans text-xs text-gray-400">
+                            Set by: {hw.teacher}
+                          </span>
+                          <span className="font-sans text-xs text-gray-400">
+                            Due: {formatDate(hw.dueDate)}
+                          </span>
                         </div>
-                        <Badge
-                          variant={
-                            hw.status === "submitted"
-                              ? "success"
-                              : hw.status === "overdue"
-                                ? "danger"
-                                : "warning"
-                          }
-                          className="capitalize flex-shrink-0"
-                        >
-                          {hw.status}
-                        </Badge>
                       </div>
+                      <Badge
+                        variant={
+                          hw.status === "submitted"
+                            ? "success"
+                            : hw.status === "overdue"
+                              ? "danger"
+                              : "warning"
+                        }
+                        className="capitalize flex-shrink-0"
+                      >
+                        {hw.status}
+                      </Badge>
                     </div>
-                  ))
-                )}
+                  </div>
+                ))}
               </div>
             )}
           </>
@@ -878,8 +907,16 @@ export const ParentTimetable = () => {
     if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
   }, [children, selectedChild]);
 
-  const getEntry = (day, periodId) =>
-    MOCK_TIMETABLE_PARENT.find((t) => t.day === day && t.period === periodId);
+  // Note: timetable for parents is read from the timetable table (same as admin view)
+  // For now shows a placeholder — a full hook can be added later
+  const days = DAYS_OF_WEEK || [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+  ];
+  const periods = PERIODS || [];
 
   return (
     <DashboardLayout navItems={PARENT_NAV} role="parent" title="Timetable">
@@ -902,7 +939,7 @@ export const ParentTimetable = () => {
               <thead>
                 <tr>
                   <th className="table-header text-left w-28">Period</th>
-                  {DAYS_OF_WEEK.map((d) => (
+                  {days.map((d) => (
                     <th key={d} className="table-header text-left">
                       {d}
                     </th>
@@ -910,7 +947,7 @@ export const ParentTimetable = () => {
                 </tr>
               </thead>
               <tbody>
-                {PERIODS.map((period) => (
+                {periods.map((period) => (
                   <tr
                     key={period.id}
                     className={period.isBreak ? "bg-gray-50" : ""}
@@ -923,32 +960,26 @@ export const ParentTimetable = () => {
                         {period.start}–{period.end}
                       </p>
                     </td>
-                    {DAYS_OF_WEEK.map((day) => {
-                      const entry = getEntry(day, period.id);
-                      return (
-                        <td key={day} className="table-cell">
-                          {period.isBreak ? (
-                            <span className="font-sans text-xs text-gray-400 italic">
-                              {period.label}
-                            </span>
-                          ) : entry ? (
-                            <div className="bg-navy-50 border border-navy-100 px-2 py-1.5 rounded-sm">
-                              <p className="font-sans text-xs font-semibold text-navy-900">
-                                {entry.subject}
-                              </p>
-                            </div>
-                          ) : (
-                            <span className="font-sans text-xs text-gray-300">
-                              —
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
+                    {days.map((day) => (
+                      <td key={day} className="table-cell">
+                        {period.isBreak ? (
+                          <span className="font-sans text-xs text-gray-400 italic">
+                            {period.label}
+                          </span>
+                        ) : (
+                          <span className="font-sans text-xs text-gray-300">
+                            —
+                          </span>
+                        )}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
+            <p className="font-sans text-xs text-gray-400 mt-3 text-center">
+              Contact the school office for the full class timetable.
+            </p>
           </div>
         )}
       </div>
@@ -968,42 +999,40 @@ export const ParentNotices = () => {
           <div className="flex justify-center py-12">
             <Spinner />
           </div>
+        ) : notices.length === 0 ? (
+          <div className="dashboard-card text-center py-12 text-gray-400 font-sans text-sm">
+            No notices at this time.
+          </div>
         ) : (
           <div className="space-y-4">
-            {notices.length === 0 ? (
-              <div className="dashboard-card text-center py-12 text-gray-400 font-sans text-sm">
-                No notices at this time.
-              </div>
-            ) : (
-              notices.map((notice) => (
-                <div
-                  key={notice.id}
-                  className={`dashboard-card border-l-4 ${notice.priority === "high" ? "border-l-red-500" : "border-l-yellow-500"}`}
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <Badge
-                        variant={
-                          notice.priority === "high" ? "danger" : "warning"
-                        }
-                        className="mb-2 capitalize"
-                      >
-                        {notice.priority} priority
-                      </Badge>
-                      <h3 className="font-serif text-xl text-navy-900 mb-2">
-                        {notice.title}
-                      </h3>
-                      <p className="font-sans text-sm text-gray-600 leading-relaxed">
-                        {notice.content}
-                      </p>
-                    </div>
-                    <span className="font-sans text-xs text-gray-400 flex-shrink-0">
-                      {formatDate(notice.date)}
-                    </span>
+            {notices.map((notice) => (
+              <div
+                key={notice.id}
+                className={`dashboard-card border-l-4 ${notice.priority === "high" ? "border-l-red-500" : "border-l-yellow-500"}`}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <Badge
+                      variant={
+                        notice.priority === "high" ? "danger" : "warning"
+                      }
+                      className="mb-2 capitalize"
+                    >
+                      {notice.priority} priority
+                    </Badge>
+                    <h3 className="font-serif text-xl text-navy-900 mb-2">
+                      {notice.title}
+                    </h3>
+                    <p className="font-sans text-sm text-gray-600 leading-relaxed">
+                      {notice.content}
+                    </p>
                   </div>
+                  <span className="font-sans text-xs text-gray-400 flex-shrink-0">
+                    {formatDate(notice.date || notice.created_at)}
+                  </span>
                 </div>
-              ))
-            )}
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -1015,6 +1044,8 @@ export const ParentNotices = () => {
 export const ParentReportCards = () => {
   const { children, loading: childrenLoading } = useParentChildren();
   const [selectedChild, setSelectedChild] = useState(null);
+  const [selectedTerm, setSelectedTerm] = useState("Term 1");
+  const [selectedYear, setSelectedYear] = useState("2024/2025");
 
   useEffect(() => {
     if (children.length > 0 && !selectedChild) setSelectedChild(children[0]);
@@ -1022,6 +1053,8 @@ export const ParentReportCards = () => {
 
   const { results: rawResults, loading: resultsLoading } = useChildResults(
     selectedChild?.id,
+    selectedTerm,
+    selectedYear,
   );
   const results = rawResults.map(normaliseResult);
   const avg = results.length
@@ -1040,87 +1073,116 @@ export const ParentReportCards = () => {
         />
 
         {selectedChild && (
-          <div className="dashboard-card">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="font-serif text-xl text-navy-900">
-                  {selectedChild.name}
-                </h3>
-                <p className="font-sans text-sm text-gray-500">
-                  {selectedChild.class_name || selectedChild.class} · Term 1,
-                  2024
-                </p>
-              </div>
-              <button className="btn-primary text-xs">Download PDF</button>
+          <>
+            {/* Term/year selector */}
+            <div className="flex gap-3">
+              <select
+                value={selectedTerm}
+                onChange={(e) => setSelectedTerm(e.target.value)}
+                className="input-field mb-0 w-32 py-2 text-sm"
+              >
+                {["Term 1", "Term 2", "Term 3"].map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                className="input-field mb-0 w-32 py-2 text-sm"
+              >
+                {["2024/2025", "2023/2024"].map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 mb-6 p-4 bg-navy-50 rounded-sm">
-              <div className="text-center">
-                <p className="font-sans text-xs text-gray-500 mb-1">
-                  Term Average
-                </p>
-                <p className="font-serif text-2xl text-navy-900">{avg}%</p>
+            <div className="dashboard-card">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="font-serif text-xl text-navy-900">
+                    {selectedChild.name}
+                  </h3>
+                  <p className="font-sans text-sm text-gray-500">
+                    {selectedChild.class_name || selectedChild.class} ·{" "}
+                    {selectedTerm}, {selectedYear}
+                  </p>
+                </div>
               </div>
-              <div className="text-center">
-                <p className="font-sans text-xs text-gray-500 mb-1">
-                  Overall Grade
-                </p>
-                <p className="font-serif text-2xl text-gold-700">
-                  {getGrade(avg).grade}
-                </p>
-              </div>
-              <div className="text-center">
-                <p className="font-sans text-xs text-gray-500 mb-1">Subjects</p>
-                <p className="font-serif text-2xl text-navy-900">
-                  {results.length}
-                </p>
-              </div>
-            </div>
 
-            {resultsLoading ? (
-              <div className="flex justify-center py-8">
-                <Spinner />
+              <div className="grid grid-cols-3 gap-4 mb-6 p-4 bg-navy-50 rounded-sm">
+                <div className="text-center">
+                  <p className="font-sans text-xs text-gray-500 mb-1">
+                    Term Average
+                  </p>
+                  <p className="font-serif text-2xl text-navy-900">{avg}%</p>
+                </div>
+                <div className="text-center">
+                  <p className="font-sans text-xs text-gray-500 mb-1">
+                    Overall Grade
+                  </p>
+                  <p className="font-serif text-2xl text-gold-700">
+                    {getGrade(avg).grade}
+                  </p>
+                </div>
+                <div className="text-center">
+                  <p className="font-sans text-xs text-gray-500 mb-1">
+                    Subjects
+                  </p>
+                  <p className="font-serif text-2xl text-navy-900">
+                    {results.length}
+                  </p>
+                </div>
               </div>
-            ) : results.length === 0 ? (
-              <p className="font-sans text-sm text-gray-400 text-center py-6">
-                No results recorded for this term yet.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {results.map((r) => {
-                  const grade = getGrade(r.total);
-                  return (
-                    <div key={r.id} className="flex items-center gap-4">
-                      <span className="font-sans text-sm text-navy-800 w-44 flex-shrink-0 truncate">
-                        {r.subject}
-                      </span>
-                      <div className="flex-1 h-2.5 bg-gray-200 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${r.total >= 70 ? "bg-green-500" : r.total >= 50 ? "bg-yellow-500" : "bg-red-500"}`}
-                          style={{ width: `${r.total}%` }}
-                        />
+
+              {resultsLoading ? (
+                <div className="flex justify-center py-8">
+                  <Spinner />
+                </div>
+              ) : results.length === 0 ? (
+                <p className="font-sans text-sm text-gray-400 text-center py-6">
+                  No results recorded for this term yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {results.map((r) => {
+                    const grade = getGrade(r.total);
+                    return (
+                      <div key={r.id} className="flex items-center gap-4">
+                        <span className="font-sans text-sm text-navy-800 w-44 flex-shrink-0 truncate">
+                          {r.subject}
+                        </span>
+                        <div className="flex-1 h-2.5 bg-gray-200 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${r.total >= 70 ? "bg-green-500" : r.total >= 50 ? "bg-yellow-500" : "bg-red-500"}`}
+                            style={{ width: `${r.total}%` }}
+                          />
+                        </div>
+                        <span className="font-sans text-sm font-semibold text-navy-900 w-12 text-right">
+                          {r.total}%
+                        </span>
+                        <Badge
+                          variant={
+                            r.total >= 70
+                              ? "success"
+                              : r.total >= 50
+                                ? "warning"
+                                : "danger"
+                          }
+                          className="w-16 justify-center"
+                        >
+                          {grade.grade}
+                        </Badge>
                       </div>
-                      <span className="font-sans text-sm font-semibold text-navy-900 w-12 text-right">
-                        {r.total}%
-                      </span>
-                      <Badge
-                        variant={
-                          r.total >= 70
-                            ? "success"
-                            : r.total >= 50
-                              ? "warning"
-                              : "danger"
-                        }
-                        className="w-16 justify-center"
-                      >
-                        {grade.grade}
-                      </Badge>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
     </DashboardLayout>

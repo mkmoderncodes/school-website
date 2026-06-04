@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import { Shield, Target, Eye, Award } from "lucide-react";
 import { SCHOOL } from "../../constants";
-import { MOCK_STAFF } from "../../data/mockData";
+import { teacherService } from "../../services/supabaseService";
 
 const FadeIn = ({ children, delay = 0, className = "" }) => {
   const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.1 });
@@ -46,7 +46,21 @@ const PageHero = ({ title, subtitle, image }) => (
 );
 
 const AboutPage = () => {
-  const leadership = MOCK_STAFF.filter((s) => s.isLeadership);
+  const [teachers, setTeachers] = useState([]);
+
+  useEffect(() => {
+    const fetchTeachers = async () => {
+      try {
+        const data = await teacherService.getAll();
+        setTeachers(data || []);
+      } catch (err) {
+        console.error("Error loading teachers:", err);
+      }
+    };
+    fetchTeachers();
+  }, []);
+
+  const leadership = teachers.filter((s) => s.isLeadership);
 
   return (
     <div>

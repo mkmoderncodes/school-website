@@ -14,8 +14,11 @@ import DashboardLayout from "../../layouts/DashboardLayout";
 import { StatCard } from "../../components/common";
 import { ADMIN_NAV, TEACHER_NAV } from "../../constants";
 import { useAuth } from "../../context/AuthContext";
-import { dashboardService } from "../../services/supabaseService";
-import { MOCK_BLOG_POSTS, MOCK_EVENTS } from "../../data/mockData";
+import {
+  dashboardService,
+  eventsService,
+  blogService,
+} from "../../services/supabaseService";
 import { formatDate } from "../../utils/helpers";
 
 const mockStats = {
@@ -30,6 +33,8 @@ const mockStats = {
 const AdminDashboard = () => {
   const { isTeacher } = useAuth();
   const [stats, setStats] = useState(mockStats);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [latestPosts, setLatestPosts] = useState([]);
 
   useEffect(() => {
     dashboardService
@@ -38,6 +43,21 @@ const AdminDashboard = () => {
         if (data.totalStudents > 0) setStats(data);
       })
       .catch(() => {});
+
+    const loadDashboardContent = async () => {
+      try {
+        const [events, posts] = await Promise.all([
+          eventsService.getAll({ upcoming: true, limit: 4 }),
+          blogService.getAll({ published: true, limit: 4 }),
+        ]);
+        setUpcomingEvents(events || []);
+        setLatestPosts(posts || []);
+      } catch (err) {
+        console.error("Dashboard content load error:", err);
+      }
+    };
+
+    loadDashboardContent();
   }, []);
 
   const recentActivity = [
@@ -276,31 +296,37 @@ const AdminDashboard = () => {
               Upcoming Events
             </h3>
             <div className="space-y-3">
-              {MOCK_EVENTS.slice(0, 4).map((event) => (
-                <div
-                  key={event.id}
-                  className="flex items-start gap-3 pb-3 border-b border-gray-100 last:border-0 last:pb-0"
-                >
-                  <div className="bg-navy-900 text-white text-center px-2 py-1.5 rounded-sm min-w-[44px]">
-                    <div className="font-serif text-sm leading-tight">
-                      {new Date(event.date).getDate()}
+              {upcomingEvents.length > 0 ? (
+                upcomingEvents.map((event) => (
+                  <div
+                    key={event.id}
+                    className="flex items-start gap-3 pb-3 border-b border-gray-100 last:border-0 last:pb-0"
+                  >
+                    <div className="bg-navy-900 text-white text-center px-2 py-1.5 rounded-sm min-w-[44px]">
+                      <div className="font-serif text-sm leading-tight">
+                        {new Date(event.date).getDate()}
+                      </div>
+                      <div className="font-sans text-xs">
+                        {new Date(event.date).toLocaleString("en", {
+                          month: "short",
+                        })}
+                      </div>
                     </div>
-                    <div className="font-sans text-xs">
-                      {new Date(event.date).toLocaleString("en", {
-                        month: "short",
-                      })}
+                    <div>
+                      <p className="font-sans text-xs font-600 text-navy-900">
+                        {event.title}
+                      </p>
+                      <p className="font-sans text-xs text-gray-400">
+                        {event.location}
+                      </p>
                     </div>
                   </div>
-                  <div>
-                    <p className="font-sans text-xs font-600 text-navy-900">
-                      {event.title}
-                    </p>
-                    <p className="font-sans text-xs text-gray-400">
-                      {event.location}
-                    </p>
-                  </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="font-sans text-sm text-gray-500">
+                  No upcoming events found.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -341,26 +367,32 @@ const AdminDashboard = () => {
               </Link>
             </div>
             <div className="space-y-3">
-              {MOCK_BLOG_POSTS.slice(0, 4).map((post) => (
-                <div
-                  key={post.id}
-                  className="flex items-start gap-3 pb-3 border-b border-gray-100 last:border-0 last:pb-0"
-                >
-                  <img
-                    src={post.image}
-                    alt={post.title}
-                    className="w-14 h-10 object-cover rounded-sm flex-shrink-0"
-                  />
-                  <div>
-                    <p className="font-sans text-xs font-600 text-navy-900 leading-snug">
-                      {post.title}
-                    </p>
-                    <p className="font-sans text-xs text-gray-400 mt-0.5">
-                      {formatDate(post.publishedAt)}
-                    </p>
+              {latestPosts.length > 0 ? (
+                latestPosts.map((post) => (
+                  <div
+                    key={post.id}
+                    className="flex items-start gap-3 pb-3 border-b border-gray-100 last:border-0 last:pb-0"
+                  >
+                    <img
+                      src={post.image}
+                      alt={post.title}
+                      className="w-14 h-10 object-cover rounded-sm flex-shrink-0"
+                    />
+                    <div>
+                      <p className="font-sans text-xs font-600 text-navy-900 leading-snug">
+                        {post.title}
+                      </p>
+                      <p className="font-sans text-xs text-gray-400 mt-0.5">
+                        {formatDate(post.published_at)}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="font-sans text-sm text-gray-500">
+                  No recent posts found.
+                </p>
+              )}
             </div>
           </div>
         </div>

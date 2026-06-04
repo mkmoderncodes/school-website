@@ -4,13 +4,17 @@ import {
   InstagramIcon,
   YoutubeIcon,
 } from "../../components/ui/SocialIcons";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import { MapPin, Phone, Mail, Clock, Send } from "lucide-react";
 import { SCHOOL } from "../../constants";
-import { MOCK_EVENTS, MOCK_STAFF, MOCK_FAQS } from "../../data/mockData";
-import { contactService } from "../../services/supabaseService";
+import {
+  contactService,
+  eventsService,
+  teacherService,
+  faqService,
+} from "../../services/supabaseService";
 import { Input, Textarea, Select } from "../../components/forms/FormFields";
 import Button from "../../components/ui/Button";
 import toast from "react-hot-toast";
@@ -45,6 +49,7 @@ const PageHero = ({ title, subtitle, image }) => (
 
 // ─── Events Page ──────────────────────────────────────────────────────────────
 export const EventsPage = () => {
+  const [events, setEvents] = useState([]);
   const [filter, setFilter] = useState("all");
   const categories = [
     "all",
@@ -54,10 +59,21 @@ export const EventsPage = () => {
     "admissions",
     "cultural",
   ];
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const data = await eventsService.getAll();
+        setEvents(data || []);
+      } catch (err) {
+        console.error("Error loading events:", err);
+      }
+    };
+    fetchEvents();
+  }, []);
+
   const filtered =
-    filter === "all"
-      ? MOCK_EVENTS
-      : MOCK_EVENTS.filter((e) => e.category === filter);
+    filter === "all" ? events : events.filter((e) => e.category === filter);
 
   return (
     <div>
@@ -130,8 +146,22 @@ export const EventsPage = () => {
 
 // ─── Staff Page ───────────────────────────────────────────────────────────────
 export const StaffPage = () => {
-  const leadership = MOCK_STAFF.filter((s) => s.isLeadership);
-  const teachers = MOCK_STAFF.filter((s) => !s.isLeadership);
+  const [staff, setStaff] = useState([]);
+
+  useEffect(() => {
+    const fetchStaff = async () => {
+      try {
+        const data = await teacherService.getAll();
+        setStaff(data || []);
+      } catch (err) {
+        console.error("Error loading staff:", err);
+      }
+    };
+    fetchStaff();
+  }, []);
+
+  const leadership = staff.filter((s) => s.isLeadership);
+  const teachers = staff.filter((s) => !s.isLeadership);
   const depts = [...new Set(teachers.map((t) => t.department))];
 
   return (
@@ -220,11 +250,23 @@ export const StaffPage = () => {
 export const FAQPage = () => {
   const [open, setOpen] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
+  const [faqs, setFaqs] = useState([]);
   const categories = ["all", "admissions", "academics", "fees", "general"];
+
+  useEffect(() => {
+    const loadFaqs = async () => {
+      try {
+        const data = await faqService.getAll({ published: true });
+        setFaqs(data || []);
+      } catch (err) {
+        console.error("Error loading FAQs:", err);
+      }
+    };
+    loadFaqs();
+  }, []);
+
   const filtered =
-    activeTab === "all"
-      ? MOCK_FAQS
-      : MOCK_FAQS.filter((f) => f.category === activeTab);
+    activeTab === "all" ? faqs : faqs.filter((f) => f.category === activeTab);
 
   return (
     <div>

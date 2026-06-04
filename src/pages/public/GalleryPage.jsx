@@ -3,21 +3,20 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import GalleryCard from "../../components/common/GalleryCard";
 import { GALLERY_CATEGORIES } from "../../constants";
-import { MOCK_GALLERY } from "../../data/mockData";
 import { galleryService } from "../../services/supabaseService";
 
 const GalleryPage = () => {
   const [activeCategory, setActiveCategory] = useState("all");
-  const [images, setImages] = useState(MOCK_GALLERY);
+  const [images, setImages] = useState([]);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
   useEffect(() => {
     const fetchImages = async () => {
       try {
         const data = await galleryService.getAll({});
-        if (data && data.length > 0) setImages(data);
-      } catch {
-        // Use mock data as fallback
+        setImages(data || []);
+      } catch (err) {
+        console.error("Error loading gallery:", err);
       }
     };
     fetchImages();
