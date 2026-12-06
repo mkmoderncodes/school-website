@@ -1,3 +1,5 @@
+// SAMPLE DATA ONLY – placeholders used when the database is empty. Replace with real
+// content through the admin dashboard; none of the testimonials/news below are real.
 export const MOCK_GALLERY = [
   {
     id: 1,
@@ -121,7 +123,7 @@ export const MOCK_TESTIMONIALS = [
     avatar:
       "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=200&q=80",
     quote:
-      "Honeypot Academy has been a transformative experience for our daughter. The academic rigour combined with genuine pastoral care has shaped her into a confident, well-rounded young woman. The teachers truly invest in each child.",
+      "Awutuman Preparatory School has been a transformative experience for our daughter. The academic rigour combined with genuine pastoral care has shaped her into a confident, well-rounded young woman. The teachers truly invest in each child.",
     rating: 5,
   },
   {
@@ -131,7 +133,7 @@ export const MOCK_TESTIMONIALS = [
     avatar:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80",
     quote:
-      "Having two children at Honeypot Academy has been wonderful. The consistency in quality education across all levels is remarkable. My son in Primary absolutely loves the STEM activities, and my daughter in KG has flourished socially.",
+      "Having two children at Awutuman Preparatory School has been wonderful. The consistency in quality education across all levels is remarkable. My son in Primary absolutely loves the STEM activities, and my daughter in KG has flourished socially.",
     rating: 5,
   },
   {
@@ -141,7 +143,7 @@ export const MOCK_TESTIMONIALS = [
     avatar:
       "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&q=80",
     quote:
-      "As a physician, I value evidence-based education. Honeypot Academy's approach to learning is grounded in research and best practices. The teachers communicate openly with parents, and the school genuinely listens to feedback.",
+      "As a physician, I value evidence-based education. Awutuman Preparatory School's approach to learning is grounded in research and best practices. The teachers communicate openly with parents, and the school genuinely listens to feedback.",
     rating: 5,
   },
   {
@@ -165,7 +167,7 @@ export const MOCK_STAFF = [
     qualification: "PhD in Educational Administration, University of Ghana",
     image:
       "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&q=80",
-    bio: "Prof. Addo brings over 25 years of educational leadership experience. He has led Honeypot Academy since 2010, overseeing its growth into a respected local school.",
+    bio: "Prof. Addo brings over 25 years of educational leadership experience. He has led Awutuman Preparatory School since 2010, overseeing its growth into a respected local school.",
     isLeadership: true,
   },
   {
@@ -245,7 +247,7 @@ export const MOCK_STAFF = [
 export const MOCK_BLOG_POSTS = [
   {
     id: 1,
-    title: "Honeypot Academy Students Excel at National Science Olympiad",
+    title: "Awutuman Preparatory School Students Excel at National Science Olympiad",
     slug: "students-excel-national-science-olympiad",
     category: "academics",
     excerpt:
@@ -279,7 +281,7 @@ export const MOCK_BLOG_POSTS = [
     slug: "annual-cultural-festival-2024",
     category: "events",
     excerpt:
-      "The 2024 Honeypot Cultural Festival was a vibrant celebration of Ghana's rich and diverse heritage. Students from all levels participated in traditional dances, drama, and exhibitions.",
+      "The 2024 Cultural Festival was a vibrant celebration of Ghana's rich and diverse heritage. Students from all levels participated in traditional dances, drama, and exhibitions.",
     content: "",
     image:
       "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&q=80",
@@ -290,11 +292,11 @@ export const MOCK_BLOG_POSTS = [
   },
   {
     id: 4,
-    title: "Honeypot Eagles Win Regional Football Championship",
+    title: "School football team Win Regional Football Championship",
     slug: "eagles-win-regional-football-championship",
     category: "sports",
     excerpt:
-      "Our football team, the Honeypot Eagles, clinched the Greater Accra Regional Schools Football Championship for the third consecutive year, defeating rivals by 2 goals to nil.",
+      "Our football team, the School football team, clinched the Greater Accra Regional Schools Football Championship for the third consecutive year, defeating rivals by 2 goals to nil.",
     content: "",
     image:
       "https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=800&q=80",
@@ -309,7 +311,7 @@ export const MOCK_BLOG_POSTS = [
     slug: "admissions-open-2025-2026",
     category: "news",
     excerpt:
-      "Applications are now open for the 2025/2026 academic year across all levels from Crèche to JHS 3. We encourage parents to apply early as spaces are limited and highly sought after.",
+      "Applications are now open for the 2025/2026 academic year across all levels from Pre-School to JHS 3. We encourage parents to apply early as spaces are limited and highly sought after.",
     content: "",
     image:
       "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=800&q=80",
@@ -324,7 +326,7 @@ export const MOCK_BLOG_POSTS = [
     slug: "international-schools-partnership",
     category: "academics",
     excerpt:
-      "Honeypot Academy has entered into an exciting partnership with the Global Schools Alliance, opening doors for student exchange programmes, collaborative projects, and international curriculum enrichment.",
+      "Awutuman Preparatory School has entered into an exciting partnership with the Global Schools Alliance, opening doors for student exchange programmes, collaborative projects, and international curriculum enrichment.",
     content: "",
     image:
       "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800&q=80",
@@ -414,9 +416,9 @@ export const MOCK_FAQS = [
   {
     id: 1,
     category: "admissions",
-    question: `What age groups does ${"Honeypot Academy"} cater for?`,
+    question: `What age groups does ${"Awutuman Preparatory School"} cater for?`,
     answer:
-      "Honeypot Academy accepts children from 3 months (Crèche) through to age 15 (JHS 3). We offer Crèche, Nursery, Kindergarten, Primary (Class 1–6), and Junior High School (JHS 1–3).",
+      "Awutuman Preparatory School offers Pre-School, Kindergarten, Primary (Class 1–6), and Junior High School (JHS 1–3).",
   },
   {
     id: 2,
