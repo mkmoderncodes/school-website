@@ -258,11 +258,11 @@ export const NewsDetailPage = () => {
 
                     Our school community continues to demonstrate excellence in every endeavour. This achievement reflects the dedication of our students, the expertise of our teachers, and the unwavering support of our parent community.
 
-                    The results demonstrate not only academic proficiency but also the holistic development approach that Honeypot Academy champions. Students are encouraged to think critically, collaborate effectively, and approach challenges with confidence and creativity.
+                    The results demonstrate not only academic proficiency but also the holistic development approach that Awutuman Preparatory School champions. Students are encouraged to think critically, collaborate effectively, and approach challenges with confidence and creativity.
 
                     Looking ahead, we remain committed to maintaining and surpassing these standards, ensuring that every student who passes through our doors is fully equipped for the opportunities and challenges that await them.
 
-                    We extend our congratulations to all involved and our gratitude to the entire Honeypot community for their continued support and partnership in educating the next generation of leaders.
+                    We extend our congratulations to all involved and our gratitude to the entire school community for their continued support and partnership in educating the next generation of leaders.
                   `
                   )
                     .split("\n\n")

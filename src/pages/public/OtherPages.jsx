@@ -401,10 +401,10 @@ export const ContactPage = () => {
                 { icon: Mail, label: "Email", value: SCHOOL.email },
                 {
                   icon: Clock,
-                  label: "Office Hours",
-                  value: `${SCHOOL.officeHours.weekdays}\n${SCHOOL.officeHours.saturday}`,
+                  label: "Visiting Hours",
+                  value: [SCHOOL.officeHours.weekdays, SCHOOL.officeHours.saturday].filter(Boolean).join("\n"),
                 },
-              ].map(({ icon: Icon, label, value }) => (
+              ].filter((item) => item.value).map(({ icon: Icon, label, value }) => (
                 <div key={label} className="flex items-start gap-4">
                   <div className="w-10 h-10 bg-navy-900 rounded-sm flex items-center justify-center flex-shrink-0">
                     <Icon size={16} className="text-gold-400" />
@@ -429,7 +429,7 @@ export const ContactPage = () => {
                     { icon: TwitterIcon, href: SCHOOL.social.twitter },
                     { icon: InstagramIcon, href: SCHOOL.social.instagram },
                     { icon: YoutubeIcon, href: SCHOOL.social.youtube },
-                  ].map(({ icon: Icon, href }) => (
+                  ].filter(({ href }) => href).map(({ icon: Icon, href }) => (
                     <a
                       key={href}
                       href={href}
@@ -550,7 +550,8 @@ export const ContactPage = () => {
             </FadeIn>
           </div>
 
-          {/* Map */}
+          {/* Map (shown once SCHOOL.mapEmbedUrl is set in constants) */}
+          {SCHOOL.mapEmbedUrl && (
           <FadeIn className="mt-14">
             <div className="rounded-sm overflow-hidden border border-gray-200 shadow-sm h-80">
               <iframe
@@ -565,6 +566,7 @@ export const ContactPage = () => {
               />
             </div>
           </FadeIn>
+          )}
         </div>
       </section>
     </div>

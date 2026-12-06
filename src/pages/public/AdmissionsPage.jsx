@@ -14,7 +14,7 @@ import Accordion from "../../components/ui/Accordion";
 import { Input, Select, Textarea } from "../../components/forms/FormFields";
 import Button from "../../components/ui/Button";
 import { admissionsService, faqService } from "../../services/supabaseService";
-import { PROGRAMS } from "../../constants";
+import { PROGRAMS, SCHOOL } from "../../constants";
 import { generateProspectus } from "../../utils/generateProspectus";
 import toast from "react-hot-toast";
 
@@ -254,7 +254,7 @@ const AdmissionsPage = () => {
                   Visit our campus and meet our staff in person.
                 </p>
                 <a
-                  href={`mailto:${process.env.REACT_APP_ADMISSIONS_EMAIL || "honeypotacademy09@gmail.com"}`}
+                  href={`mailto:${SCHOOL.admissionsEmail}`}
                   className="btn-outline text-xs inline-flex items-center gap-2"
                 >
                   Request a Visit <ArrowRight size={14} />

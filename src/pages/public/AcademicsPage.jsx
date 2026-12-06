@@ -4,10 +4,9 @@ import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import {
   BookOpen,
-  Microscope,
-  Monitor,
-  Music,
-  Globe,
+  Users,
+  Bus,
+  CreditCard,
   Trophy,
   CheckCircle,
   ArrowRight,
@@ -29,48 +28,28 @@ const FadeIn = ({ children, delay = 0, className = "" }) => {
   );
 };
 
+const COMMON_FEATURES = [
+  "Great teachers",
+  "Extra-curricular activities",
+  "School buses available",
+  "Flexible fee payment",
+];
+
 const programDetails = {
-  creche: {
+  "pre-school": {
     subjects: [
-      "Sensory Play",
       "Language & Communication",
-      "Motor Skills Development",
-      "Social Skills",
-      "Music & Movement",
+      "Early Numeracy",
       "Creative Arts",
+      "Music & Movement",
+      "Social Skills",
+      "Play-based Learning",
     ],
-    features: [
-      "Fully trained caregivers (1:4 ratio)",
-      "Safe, stimulating environment",
-      "Daily developmental reports",
-      "Nutritious meals provided",
-      "Age-appropriate toys & materials",
-    ],
+    features: COMMON_FEATURES,
     approach:
-      "Our Crèche programme focuses on play-based learning, providing a secure and stimulating environment that supports the natural development of infants and toddlers through sensory exploration and loving care.",
+      "Pre-School gently introduces young children to school through play, stories, songs and guided activities that build language, number skills and confidence.",
     image:
       "https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=800&q=80",
-  },
-  nursery: {
-    subjects: [
-      "Early Literacy",
-      "Numeracy Foundations",
-      "Phonics",
-      "Arts & Crafts",
-      "Storytelling",
-      "Nature Exploration",
-    ],
-    features: [
-      "Structured and free play",
-      "Introduction to phonics",
-      "Social-emotional learning",
-      "Safe outdoor play areas",
-      "Parent progress reports",
-    ],
-    approach:
-      "The Nursery programme gently introduces structured learning through play, storytelling, and guided activities that lay the groundwork for formal education.",
-    image:
-      "https://images.unsplash.com/photo-1576673442511-7e39b6545c87?w=800&q=80",
   },
   kindergarten: {
     subjects: [
@@ -81,15 +60,9 @@ const programDetails = {
       "Phonics & Reading",
       "Physical Education",
     ],
-    features: [
-      "Inquiry-based learning",
-      "Early STEM concepts",
-      "Library visits & reading programme",
-      "Social development focus",
-      "Termly assessments",
-    ],
+    features: COMMON_FEATURES,
     approach:
-      "KG blends the GES curriculum with experiential learning, introducing core academic concepts through hands-on, child-centred activities.",
+      "Kindergarten introduces core ideas in reading, number work and the world around us through hands-on, child-centred activities.",
     image:
       "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&q=80",
   },
@@ -105,16 +78,9 @@ const programDetails = {
       "French",
       "Physical Education",
     ],
-    features: [
-      "GES curriculum + international enrichment",
-      "STEM laboratory sessions",
-      "Coding introduction (Classes 4–6)",
-      "Reading club & library programme",
-      "Extra-curricular activities",
-      "Termly examinations & reports",
-    ],
+    features: COMMON_FEATURES,
     approach:
-      "Our Primary programme delivers a rigorous, broad curriculum that develops strong academic foundations while fostering curiosity, collaboration, and a love of learning.",
+      "Our Primary programme builds strong foundations in the core subjects while encouraging curiosity, teamwork and a love of learning.",
     image:
       "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=800&q=80",
   },
@@ -131,16 +97,9 @@ const programDetails = {
       "Physical Education",
       "Ghanaian Language",
     ],
-    features: [
-      "Full BECE preparation",
-      "STEM and robotics clubs",
-      "Leadership development programme",
-      "Debate and public speaking",
-      "Career guidance and counselling",
-      "Mock BECE examinations",
-    ],
+    features: COMMON_FEATURES,
     approach:
-      "JHS provides an academically challenging programme that prepares students thoroughly for BECE and for success in Senior High School. We emphasise critical thinking, self-discipline, and leadership.",
+      "Junior High School prepares students for the BECE and for success in Senior High School, with an emphasis on critical thinking, self-discipline and responsibility.",
     image:
       "https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=800&q=80",
   },
@@ -245,40 +204,34 @@ const ProgramDetail = ({ slug }) => {
 const AcademicsOverview = () => {
   const extras = [
     {
-      icon: Microscope,
-      title: "Science & STEM",
+      icon: Users,
+      title: "Great Teachers",
       description:
-        "Fully equipped science labs and a dedicated STEM centre with 3D printing, robotics, and coding stations.",
-    },
-    {
-      icon: Monitor,
-      title: "ICT Education",
-      description:
-        "A 120-seat computer laboratory with high-speed internet, coding curricula, and digital literacy programmes.",
-    },
-    {
-      icon: Music,
-      title: "Arts & Culture",
-      description:
-        "Music, visual arts, drama, and dance integrated into the curriculum to develop creativity and self-expression.",
-    },
-    {
-      icon: Globe,
-      title: "Languages",
-      description:
-        "English, French, and Ghanaian languages are offered, preparing students for an interconnected world.",
+        "Caring, committed teachers who know their pupils and help each child make progress.",
     },
     {
       icon: Trophy,
-      title: "Sports & Athletics",
+      title: "Extra-Curricular Activities",
       description:
-        "Football, basketball, swimming, athletics, and table tennis, with inter-school and national competitions.",
+        "Activities beyond the classroom that build teamwork, confidence and talent.",
+    },
+    {
+      icon: Bus,
+      title: "School Buses",
+      description:
+        "School buses are available. Call the school to confirm whether a bus covers your area.",
+    },
+    {
+      icon: CreditCard,
+      title: "Flexible Payment",
+      description:
+        "Flexible fee payment options so that more families can give their children a good education.",
     },
     {
       icon: BookOpen,
-      title: "Library & Reading",
+      title: "Core Curriculum",
       description:
-        "A well-stocked library with over 10,000 titles, a reading programme, and a dedicated research centre.",
+        "English, Mathematics, Science, ICT, Creative Arts, RME and more, taught at every level.",
     },
   ];
 
@@ -308,7 +261,7 @@ const AcademicsOverview = () => {
             <h2 className="section-title">Education from Start to Finish</h2>
             <div className="gold-divider-center" />
             <p className="font-sans text-gray-600 mt-4 leading-relaxed">
-              We offer a seamless educational journey from Crèche to JHS 3,
+              We offer a seamless educational journey from Pre-School to JHS 3,
               ensuring continuity, familiarity, and consistent academic
               standards at every stage.
             </p>

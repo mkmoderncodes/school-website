@@ -79,24 +79,20 @@ const AboutPage = () => {
               <h2 className="section-title mb-4">Our Story & Heritage</h2>
               <div className="gold-divider" />
               <p className="font-sans text-gray-600 leading-relaxed mb-4">
-                Established in {SCHOOL.founded}, {SCHOOL.name} began as a small
-                institution with a bold vision: to create a school where
-                academic excellence and strong moral character are inseparable.
-                Over two decades later, that vision has shaped thousands of
-                graduates who are making meaningful contributions across Ghana
-                and the world.
+                {SCHOOL.name} is a school in Awutu Bawjiase (Kwaman), in
+                Ghana's Central Region. Our motto, "{SCHOOL.motto}", guides
+                everything we do: we want every child to discover the joy of
+                learning and to grow in character as well as in knowledge.
               </p>
               <p className="font-sans text-gray-600 leading-relaxed mb-4">
-                We operate from a modern, purpose-built campus equipped with
-                science laboratories, an ICT centre, a library, sports
-                facilities, and dedicated spaces for the arts and early
-                childhood education.
+                We teach Pre-School, Kindergarten, Primary and Junior High
+                School, so families can keep their children in one school
+                community as they grow.
               </p>
               <p className="font-sans text-gray-600 leading-relaxed">
-                Today, {SCHOOL.name} is recognised as one of the leading basic
-                schools in the region, known for consistently outstanding BECE
-                results, a rich extracurricular culture, and a deep commitment
-                to the holistic development of every learner.
+                Great teachers, extra-curricular activities, school buses and
+                flexible fee payment are part of how we support pupils and
+                their families.
               </p>
             </FadeIn>
 

@@ -70,7 +70,7 @@ const SignUpPage = () => {
 
     if (!isSupabaseConfigured) {
       toast.error(
-        "Supabase is not configured. Add your REACT_APP_SUPABASE_URL and REACT_APP_SUPABASE_ANON_KEY to a .env file and restart the server.",
+        "The server is not configured.",
         { duration: 8000 },
       );
       return;
@@ -78,7 +78,7 @@ const SignUpPage = () => {
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data: signUpData, error } = await supabase.auth.signUp({
         email: form.email,
         password: form.password,
         options: {
@@ -94,6 +94,13 @@ const SignUpPage = () => {
 
       // Profile fields are created by the DB trigger from signup metadata.
 
+      // When the server does not require email verification it signs the user in
+      // straight away; otherwise they must click the emailed link first.
+      if (signUpData?.session) {
+        toast.success("Account created! Welcome.");
+        navigate("/");
+        return;
+      }
       setSuccess(true);
       toast.success(
         "Account created! Please check your email to verify your account.",
