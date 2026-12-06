@@ -1,11 +1,12 @@
 import { supabase } from "../lib/supabase";
+import { callApi } from "../lib/api";
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
 const generateStudentId = () => {
   const year = new Date().getFullYear();
   const rand = String(Math.floor(Math.random() * 9000) + 1000);
-  return `BLA-${year}-${rand}`;
+  return `APS-${year}-${rand}`;
 };
 
 function isUUID(str) {
@@ -388,7 +389,7 @@ export const teacherService = {
         avatar_url: t.profiles?.avatar_url || null,
         role,
         employee_id:
-          t.employee_id || `BLA-T-${String(t.id).slice(0, 6).toUpperCase()}`,
+          t.employee_id || `APS-T-${String(t.id).slice(0, 6).toUpperCase()}`,
         isLeadership:
           Boolean(t.is_leadership) ||
           /principal|head|deputy|director|coordinator|supervisor|administrator/i.test(
@@ -438,34 +439,23 @@ export const teacherService = {
     return cls;
   },
 
+  // Creates the teacher's login + profile + teacher record on the server (admin only).
+  // The response includes `setup_link` – the page where the teacher chooses a password.
+  // It is emailed automatically when SMTP is configured; otherwise share it yourself.
   create: async (teacherData) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session)
-      throw new Error(
-        "You must be logged in as admin to create teacher accounts.",
-      );
-    const supabaseUrl = process.env.REACT_APP_SUPABASE_URL;
-    const response = await fetch(`${supabaseUrl}/functions/v1/create-teacher`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({
-        full_name: teacherData.name || teacherData.full_name,
-        email: teacherData.email,
-        phone: teacherData.phone || null,
-        role_title: teacherData.role || "Teacher",
-        department: teacherData.department || null,
-        qualification: teacherData.qualification || null,
-      }),
+    const result = await callApi("POST", "/api/admin/teachers", {
+      full_name: teacherData.name || teacherData.full_name,
+      email: teacherData.email,
+      phone: teacherData.phone || null,
+      role_title: teacherData.role || "Teacher",
+      department: teacherData.department || null,
+      qualification: teacherData.qualification || null,
     });
-    const result = await response.json();
-    if (!response.ok)
-      throw new Error(result.error || "Failed to create teacher account");
-    return result.teacher;
+    return {
+      ...result.teacher,
+      setup_link: result.setup_link,
+      email_sent: result.email_sent,
+    };
   },
 
   update: async (id, updates) => {
