@@ -33,7 +33,7 @@ const GalleryPreviewSection = () => {
             </p>
             <h2 className="font-serif text-4xl md:text-5xl text-white leading-tight">
               Life at{" "}
-              <span className="text-gold-400 italic">Honeypot Academy</span>
+              <span className="text-gold-400 italic">Awutuman Preparatory School</span>
             </h2>
             <div className="w-16 h-0.5 bg-gold-600 mt-4" />
           </FadeIn>

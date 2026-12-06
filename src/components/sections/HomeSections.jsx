@@ -45,28 +45,28 @@ export const WelcomeSection = () => (
           <div>
             <p className="section-label">Welcome to {SCHOOL.name}</p>
             <h2 className="section-title mb-4">
-              A Legacy of Academic
+              Knowledge Is
               <br />
-              <span className="text-gold-600 italic">Excellence</span>
+              <span className="text-gold-600 italic">Power</span>
             </h2>
             <div className="gold-divider" />
             <p className="font-sans text-gray-600 leading-relaxed mb-5">
-              Founded in {SCHOOL.founded}, {SCHOOL.name} has been at the
-              forefront of quality education in Ghana for over two decades. We
-              nurture curious, confident, and compassionate individuals who are
-              equipped to thrive in an ever-changing world.
+              {SCHOOL.name} is a school in Awutu Bawjiase (Kwaman) in Ghana's
+              Central Region. We help every child grow in knowledge,
+              confidence and character, guided by great teachers.
             </p>
             <p className="font-sans text-gray-600 leading-relaxed mb-8">
-              From our nurturing Crèche to our rigorous Junior High School
-              programme, every level of our curriculum is carefully designed to
-              challenge, inspire, and support each learner.
+              From Pre-School and Kindergarten, through Primary, to Junior High
+              School, each level is designed to challenge, inspire and support
+              every learner. Admission is now in progress.
             </p>
             <div className="space-y-3 mb-8">
               {[
-                "GES-accredited curriculum with international enrichment",
-                "Expert teachers with proven academic credentials",
-                "State-of-the-art ICT, Science, and STEM facilities",
-                "Strong focus on character and values education",
+                "Pre-School, Kindergarten, Primary and Junior High School",
+                "Great teachers who care about every child",
+                "School buses available",
+                "Flexible fee payment",
+                "Extra-curricular activities",
               ].map((point) => (
                 <div key={point} className="flex items-start gap-3">
                   <CheckCircle
@@ -290,28 +290,7 @@ export const ProgramsSection = () => (
 
 // ─── Statistics Section ───────────────────────────────────────────────────────
 export const StatisticsSection = () => {
-  const stats = [
-    {
-      value: SCHOOL.stats.students,
-      label: "Students Enrolled",
-      description: "Across all levels",
-    },
-    {
-      value: SCHOOL.stats.teachers,
-      label: "Qualified Educators",
-      description: "Certified professionals",
-    },
-    {
-      value: SCHOOL.stats.graduateRate,
-      label: "Graduation Rate",
-      description: "Annual completion",
-    },
-    {
-      value: SCHOOL.stats.universities,
-      label: "Partner Institutions",
-      description: "SHS & Universities",
-    },
-  ];
+  const stats = SCHOOL.highlights;
 
   return (
     <section className="py-20 bg-navy-900 relative overflow-hidden">

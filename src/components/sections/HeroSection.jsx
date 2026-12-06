@@ -11,7 +11,7 @@ const slides = [
     heading: "Shaping Tomorrow's",
     headingAccent: "Leaders Today",
     subtext:
-      "A premier academic institution providing excellence in education from Crèche through Junior High School.",
+      "Admission is in progress at Awutuman Preparatory School, from Pre-School through Junior High School.",
   },
   {
     image:
@@ -19,7 +19,7 @@ const slides = [
     heading: "Excellence in",
     headingAccent: "Every Classroom",
     subtext:
-      "Inspiring curious minds through rigorous academics, STEM innovation, and character-first education.",
+      "Inspiring curious minds through great teaching, caring support and extra-curricular activities.",
   },
   {
     image:
@@ -27,7 +27,7 @@ const slides = [
     heading: "Where Potential",
     headingAccent: "Becomes Purpose",
     subtext:
-      "Our holistic approach nurtures academic brilliance, leadership skills, and lifelong values in every student.",
+      "We help every pupil grow in knowledge, confidence and good values.",
   },
 ];
 
@@ -136,12 +136,7 @@ const HeroSection = () => {
       <div className="absolute bottom-0 left-0 right-0 bg-navy-950/90 backdrop-blur-sm border-t border-white/10 z-10">
         <div className="container-max px-4 py-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { label: "Students Enrolled", value: SCHOOL.stats.students },
-              { label: "Qualified Teachers", value: SCHOOL.stats.teachers },
-              { label: "Academic Programmes", value: SCHOOL.stats.programs },
-              { label: "Graduate Placement", value: SCHOOL.stats.graduateRate },
-            ].map((stat) => (
+            {SCHOOL.highlights.map((stat) => (
               <div key={stat.label} className="text-center py-2">
                 <div className="font-serif text-2xl text-gold-400">
                   {stat.value}
