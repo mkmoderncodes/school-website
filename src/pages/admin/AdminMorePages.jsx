@@ -197,7 +197,12 @@ export const AdminTeachers = () => {
           },
           ...prev,
         ]);
-        setSuccessInfo({ name: form.name, email: form.email });
+        setSuccessInfo({
+          name: form.name,
+          email: form.email,
+          setupLink: created.setup_link,
+          emailSent: created.email_sent,
+        });
         setShowForm(false);
         setForm(EMPTY_FORM);
       }
@@ -327,10 +332,28 @@ export const AdminTeachers = () => {
                 Teacher account created!
               </p>
               <p className="font-sans text-xs text-green-700 mt-1">
-                <strong>{successInfo.name}</strong> has been added. A
-                password-setup email was sent to{" "}
-                <strong>{successInfo.email}</strong>.
+                <strong>{successInfo.name}</strong> has been added.{" "}
+                {successInfo.emailSent ? (
+                  <>
+                    A password-setup email was sent to{" "}
+                    <strong>{successInfo.email}</strong>.
+                  </>
+                ) : (
+                  <>
+                    Email is not set up on the server, so please send{" "}
+                    <strong>{successInfo.email}</strong> this link to choose a
+                    password (valid for 7 days):
+                  </>
+                )}
               </p>
+              {!successInfo.emailSent && successInfo.setupLink && (
+                <input
+                  readOnly
+                  value={successInfo.setupLink}
+                  onFocus={(e) => e.target.select()}
+                  className="mt-2 w-full font-mono text-xs border border-green-300 rounded-sm px-2 py-1 bg-white"
+                />
+              )}
             </div>
             <button
               onClick={() => setSuccessInfo(null)}

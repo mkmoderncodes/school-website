@@ -185,7 +185,7 @@ const AdminDashboard = () => {
           <div>
             <h2 className="font-serif text-2xl mb-1">{greeting}</h2>
             <p className="font-sans text-sm text-gray-400">
-              Here's what's happening at Honeypot Academy today.
+              Here's what's happening at Awutuman Preparatory School today.
             </p>
           </div>
           <div className="flex gap-3">

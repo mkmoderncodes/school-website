@@ -47,6 +47,8 @@ const getLevelFromClassName = (name = "") => {
   if (name.startsWith("JHS")) return "JHS";
   if (
     name.startsWith("KG") ||
+    name.startsWith("Pre") ||
+    name.startsWith("Kindergarten") ||
     name.startsWith("Nursery") ||
     name.startsWith("Crèche")
   )

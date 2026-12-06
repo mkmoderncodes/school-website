@@ -636,7 +636,7 @@ const AdminSettings = () => {
                 </h3>
                 <div className="space-y-4">
                   {[
-                    ["Platform", "Honeypot Academy School Management System"],
+                    ["Platform", "Awutuman Preparatory School Management System"],
                     ["Version", "1.0.0"],
                     ["Framework", "React 18 + Tailwind CSS 3"],
                     ["Database", "Supabase (PostgreSQL)"],

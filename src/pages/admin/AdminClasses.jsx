@@ -12,8 +12,7 @@ import { useSearch } from "../../hooks";
 import toast from "react-hot-toast";
 
 const LEVELS = [
-  "Crèche",
-  "Nursery",
+  "Pre-School",
   "Kindergarten",
   "Primary 1",
   "Primary 2",
@@ -321,7 +320,7 @@ const AdminClasses = () => {
             [
               "Early Years",
               classes.filter((c) =>
-                ["Crèche", "Nursery", "Kindergarten"].includes(c.level),
+                ["Pre-School", "Kindergarten"].includes(c.level),
               ).length,
             ],
           ].map(([label, val]) => (
