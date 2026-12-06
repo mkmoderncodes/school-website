@@ -98,7 +98,7 @@ export const generateProspectus = () => {
     "normal",
     [180, 190, 210],
   );
-  centeredText(`Est. ${SCHOOL.founded}`, H - 6, 8, "italic", [120, 130, 150]);
+  if (SCHOOL.founded) centeredText(`Est. ${SCHOOL.founded}`, H - 6, 8, "italic", [120, 130, 150]);
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // PAGE 2 – WELCOME & VISION
@@ -120,7 +120,7 @@ export const generateProspectus = () => {
 
   setFont("normal", 10);
   setTxt(DGRAY);
-  const welcomeText = `Welcome to ${SCHOOL.name}, a premier institution dedicated to nurturing the intellectual, moral, and physical development of every learner. Founded in ${SCHOOL.founded}, we have built a proud tradition of academic excellence and character formation that stretches from our Crèche programme all the way through to Junior High School.`;
+  const welcomeText = `Welcome to ${SCHOOL.name}. Our motto, "${SCHOOL.motto}", guides how we teach Pre-School, Kindergarten, Primary and Junior High School pupils. We help every child grow in knowledge, confidence and character, with great teachers, extra-curricular activities, school buses and flexible fee payment.`;
   const welcomeLines = doc.splitTextToSize(welcomeText, MR - ML);
   doc.text(welcomeLines, ML, y);
   y += welcomeLines.length * 5 + 8;
@@ -324,12 +324,13 @@ export const generateProspectus = () => {
   doc.text("Development Levy", ML + 140, y + 5.5);
   y += 8;
 
+  // Fee amounts are not published yet: parents are asked to call the school.
+  const CALL = "Call the school";
   const feeRows = [
-    ["Crèche / Nursery", "GHS 1,800", "GHS 300", "GHS 200"],
-    ["Kindergarten", "GHS 2,000", "GHS 350", "GHS 200"],
-    ["Primary 1–3", "GHS 2,200", "GHS 400", "GHS 250"],
-    ["Primary 4–6", "GHS 2,400", "GHS 400", "GHS 250"],
-    ["JHS 1–3", "GHS 2,800", "GHS 500", "GHS 300"],
+    ["Pre-School", CALL, CALL, CALL],
+    ["Kindergarten", CALL, CALL, CALL],
+    ["Primary 1–6", CALL, CALL, CALL],
+    ["JHS 1–3", CALL, CALL, CALL],
   ];
 
   feeRows.forEach((row, i) => {
@@ -357,13 +358,17 @@ export const generateProspectus = () => {
   y = sectionTitle("Contact Admissions", y);
   setFont("normal", 9);
   setTxt(DGRAY);
-  doc.text(`Admissions Office: ${SCHOOL.admissionsEmail}`, ML, y);
-  y += 6;
+  if (SCHOOL.admissionsEmail) {
+    doc.text(`Admissions Office: ${SCHOOL.admissionsEmail}`, ML, y);
+    y += 6;
+  }
   doc.text(`Phone: ${SCHOOL.phone[0]} / ${SCHOOL.phone[1]}`, ML, y);
   y += 6;
   doc.text(`Address: ${SCHOOL.address}`, ML, y);
-  y += 6;
-  doc.text(`Website: ${SCHOOL.website}`, ML, y);
+  if (SCHOOL.website) {
+    y += 6;
+    doc.text(`Website: ${SCHOOL.website}`, ML, y);
+  }
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // PAGE 6 – EXTRACURRICULAR & CLOSING

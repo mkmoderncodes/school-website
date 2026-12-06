@@ -142,11 +142,11 @@ export const daysUntil = (dateString) => {
 export const buildAvatarUrl = (path) => {
   if (!path) return null;
   if (path.startsWith('http')) return path;
-  return `${process.env.REACT_APP_SUPABASE_URL}/storage/v1/object/public/avatars/${path}`;
+  return `${process.env.REACT_APP_API_URL || ''}/uploads/avatars/${path}`;
 };
 
 export const buildFileUrl = (bucket, path) => {
   if (!path) return null;
   if (path.startsWith('http')) return path;
-  return `${process.env.REACT_APP_SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
+  return `${process.env.REACT_APP_API_URL || ''}/uploads/${bucket}/${path}`;
 };
