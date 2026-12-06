@@ -23,7 +23,7 @@ const AuthLayout = ({ children, title, subtitle }) => (
           </div>
           <div>
             <div className="font-serif text-xl font-700 text-white">{SCHOOL.name}</div>
-            <div className="font-sans text-xs text-gold-500 tracking-widest uppercase">Est. {SCHOOL.founded}</div>
+            {SCHOOL.founded && <div className="font-sans text-xs text-gold-500 tracking-widest uppercase">Est. {SCHOOL.founded}</div>}
           </div>
         </Link>
       </div>
