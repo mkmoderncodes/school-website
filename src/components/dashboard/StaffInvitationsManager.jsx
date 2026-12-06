@@ -69,12 +69,12 @@ const StaffInvitationsManager = () => {
     const department = invitation.department || "";
 
     const subject = encodeURIComponent(
-      `Your Honeypot Academy Staff Account Invitation`,
+      `Your Awutuman Preparatory School Staff Account Invitation`,
     );
 
     const body = encodeURIComponent(
       `Dear ${name},\n\n` +
-        `You have been invited to join Honeypot Academy's staff portal as a ${role}${department ? ` in the ${department} department` : ""}.\n\n` +
+        `You have been invited to join Awutuman Preparatory School's staff portal as a ${role}${department ? ` in the ${department} department` : ""}.\n\n` +
         `To set up your account, please follow these steps:\n\n` +
         `1. Click the link below (or copy it into your browser):\n` +
         `   ${signupUrl}\n\n` +
@@ -84,7 +84,7 @@ const StaffInvitationsManager = () => {
         `IMPORTANT: You must use the email address above — using a different email will not grant you access.\n\n` +
         `If you have any questions, please contact the school administrator.\n\n` +
         `Regards,\n` +
-        `Honeypot Academy Administration\n` +
+        `Awutuman Preparatory School Administration\n` +
         `${window.location.origin}`,
     );
 
@@ -109,7 +109,7 @@ const StaffInvitationsManager = () => {
   const copyWhatsAppMessage = (invitation) => {
     const msg =
       `Hi ${invitation.full_name || ""},\n\n` +
-      `You've been invited to join Honeypot Academy's staff portal as a ${invitation.role}.\n\n` +
+      `You've been invited to join Awutuman Preparatory School's staff portal as a ${invitation.role}.\n\n` +
       `👉 Register here: ${signupUrl}\n\n` +
       `⚠️ You MUST register using this exact email address:\n${invitation.email}\n\n` +
       `Once registered, log in and you'll have immediate access to your dashboard.`;
@@ -282,7 +282,7 @@ const StaffInvitationsManager = () => {
               }
               error={errors.email}
               required
-              placeholder="teacher@honeypotacademy.edu.gh"
+              placeholder="teacher@yourschool.edu.gh"
             />
             <Select
               label="Role"
@@ -426,13 +426,12 @@ const StaffInvitationsManager = () => {
           First Admin Setup
         </p>
         <p className="font-sans text-xs text-amber-700">
-          The very first admin account must be created in Supabase Dashboard →
-          Authentication → Users. After creating the user there, run the SQL in{" "}
+          The very first admin account is created on the server with{" "}
           <code className="font-mono bg-amber-100 px-1 rounded">
-            supabase-admin-bootstrap.sql
-          </code>{" "}
-          to assign the admin role. All subsequent admins and teachers can use
-          the invitation system above.
+            npm run admin -- create --email you@school.com --password ...
+          </code>
+          . All subsequent admins and teachers can use the invitation system
+          above.
         </p>
       </div>
     </div>
