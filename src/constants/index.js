@@ -1,14 +1,18 @@
+// Facts below come from the school's admission banner. Anything the banner does not
+// state (email, founding year, social links, map, visiting hours) is left blank on
+// purpose – fill it in here once confirmed and the whole site updates.
 export const SCHOOL = {
-  name: "Honeypot Academy",
-  tagline: "The Right Start",
-  motto: "Knowledge · Integrity · Excellence",
-  address: "Adom 18, Adentan, Accra",
-  phone: ["0553058243", "0500071744"],
-  email: "honeypotacademy09@gmail.com",
-  admissionsEmail: "honeypotacademy09@gmail.com",
+  name: "Awutuman Preparatory School",
+  shortName: "Awutuman Prep",
+  tagline: "Knowledge is Power",
+  motto: "Knowledge is Power",
+  address: "Awutu Bawjiase (Kwaman), Central Region, Ghana",
+  phone: ["0243325434", "0595288856"],
+  email: process.env.REACT_APP_SCHOOL_EMAIL || "",
+  admissionsEmail: process.env.REACT_APP_ADMISSIONS_EMAIL || process.env.REACT_APP_SCHOOL_EMAIL || "",
   website: "",
-  founded: "2009",
-  mapEmbedUrl: "",
+  founded: "", // e.g. "2005" – leave blank until confirmed
+  mapEmbedUrl: "", // paste a Google Maps "Embed a map" URL
   social: {
     facebook: "",
     twitter: "",
@@ -17,23 +21,27 @@ export const SCHOOL = {
     linkedin: "",
   },
   officeHours: {
-    weekdays:
-      "Teachers: 7:00 AM – 4:00 PM; Students (Preschool): 7:00 AM – 3:30 PM; JHS: 7:00 AM – 4:30 PM; Admin: 7:00 AM – 5:00 PM",
-    saturday: "Saturday: Closed",
-    sunday: "Sunday: Closed",
+    weekdays: "Monday – Friday (please call ahead to confirm visiting hours)",
+    saturday: "",
+    sunday: "",
   },
   vision:
-    "To provide young learners with a strong academic foundation and character formation for lifelong success.",
+    "To be a school where every child discovers that knowledge is power and grows into a confident, capable and responsible citizen.",
   mission:
-    "To offer nurturing, high-quality early years and primary education that gives every child the right start.",
-  stats: {
-    students: "—",
-    teachers: "7",
-    programs: "3",
-    founded: "2009",
-    graduateRate: "—",
-    universities: "—",
-  },
+    "To give children from Pre-School to Junior High School a sound education through great teachers, a caring environment and a range of extra-curricular activities.",
+  whyChooseUs: [
+    "Flexible Payment",
+    "Great Teachers",
+    "Buses Available",
+    "Extra-Curricular Activities",
+  ],
+  // Shown in the hero bar and statistics section (only facts we know are true)
+  highlights: [
+    { value: "4", label: "School Levels", description: "Pre-School to JHS" },
+    { value: "Buses", label: "Available", description: "Ask about your area" },
+    { value: "Flexible", label: "Fee Payment", description: "Plans for families" },
+    { value: "Extra", label: "Curricular Activities", description: "Beyond the classroom" },
+  ],
 };
 
 export const USER_ROLES = {
@@ -45,26 +53,15 @@ export const USER_ROLES = {
 
 export const PROGRAMS = [
   {
-    id: "creche",
-    name: "Crèche",
-    ageRange: "Ages 3 months – 2 years",
-    slug: "creche",
+    id: "preschool",
+    name: "Pre-School",
+    ageRange: "Early years",
+    slug: "pre-school",
     description:
-      "A safe, nurturing environment for infants and toddlers, fostering early development through sensory play and caring supervision.",
+      "A warm, safe start to school life where young children learn through play, stories, songs and early language and number skills.",
     image:
       "https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=800&q=80",
     color: "bg-rose-50 text-rose-700",
-  },
-  {
-    id: "nursery",
-    name: "Nursery",
-    ageRange: "Ages 2 – 3 years",
-    slug: "nursery",
-    description:
-      "Building foundational social and cognitive skills through structured play, storytelling, and early language development.",
-    image:
-      "https://images.unsplash.com/photo-1576673442511-7e39b6545c87?w=800&q=80",
-    color: "bg-orange-50 text-orange-700",
   },
   {
     id: "kindergarten",
@@ -118,7 +115,7 @@ export const NAV_LINKS = [
     path: "/academics",
     children: [
       { label: "Overview", path: "/academics" },
-      { label: "Crèche & Nursery", path: "/academics/creche" },
+      { label: "Pre-School", path: "/academics/pre-school" },
       { label: "Kindergarten", path: "/academics/kindergarten" },
       { label: "Primary School", path: "/academics/primary" },
       { label: "Junior High School", path: "/academics/junior-high" },
