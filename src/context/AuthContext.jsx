@@ -63,7 +63,7 @@ export const AuthProvider = ({ children }) => {
   const signIn = async (email, password) => {
     if (!isSupabaseConfigured) {
       throw new Error(
-        "Supabase is not configured. Create a .env file with your REACT_APP_SUPABASE_URL and REACT_APP_SUPABASE_ANON_KEY, then restart the dev server.",
+        "The server is not configured.",
       );
     }
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -83,7 +83,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const resetPassword = async (email) => {
-    if (!isSupabaseConfigured) throw new Error("Supabase is not configured.");
+    if (!isSupabaseConfigured) throw new Error("The server is not configured.");
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
