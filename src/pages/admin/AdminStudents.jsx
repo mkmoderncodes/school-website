@@ -371,7 +371,7 @@ const StudentDetailModal = ({ isOpen, onClose, student }) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const AdminStudents = () => {
-  const { isTeacher, user } = useAuth();
+  const { isTeacher } = useAuth();
   const canModify = !isTeacher;
 
   const [students, setStudents] = useState([]);

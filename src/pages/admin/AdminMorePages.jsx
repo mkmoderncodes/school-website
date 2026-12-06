@@ -1417,7 +1417,7 @@ export const TeacherStudents = () => {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [classes, setClasses] = useState([]);
+  const [, setClasses] = useState([]);
   const [form, setForm] = useState({
     full_name: "",
     date_of_birth: "",
