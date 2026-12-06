@@ -46,9 +46,11 @@ const Navbar = () => {
             <a href={`tel:${SCHOOL.phone[0]}`} className="flex items-center gap-1.5 font-sans text-xs text-gray-300 hover:text-gold-400 transition-colors">
               <Phone size={12} /> {SCHOOL.phone[0]}
             </a>
-            <a href={`mailto:${SCHOOL.email}`} className="font-sans text-xs text-gray-300 hover:text-gold-400 transition-colors">
-              {SCHOOL.email}
-            </a>
+            {SCHOOL.email && (
+              <a href={`mailto:${SCHOOL.email}`} className="font-sans text-xs text-gray-300 hover:text-gold-400 transition-colors">
+                {SCHOOL.email}
+              </a>
+            )}
           </div>
           <div className="flex items-center gap-4">
             <span className="font-sans text-xs text-gray-400">{SCHOOL.officeHours.weekdays}</span>

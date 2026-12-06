@@ -32,7 +32,7 @@ const Footer = () => {
               </div>
               <div>
                 <div className="font-serif text-lg font-700 text-white leading-tight">{SCHOOL.name}</div>
-                <div className="font-sans text-xs text-gold-500 tracking-widest uppercase">Est. {SCHOOL.founded}</div>
+                {SCHOOL.founded && <div className="font-sans text-xs text-gold-500 tracking-widest uppercase">Est. {SCHOOL.founded}</div>}
               </div>
             </div>
             <p className="font-sans text-sm text-gray-400 leading-relaxed mb-5">
@@ -45,7 +45,7 @@ const Footer = () => {
                 { icon: InstagramIcon, href: SCHOOL.social.instagram },
                 { icon: YoutubeIcon, href: SCHOOL.social.youtube },
                 { icon: LinkedinIcon, href: SCHOOL.social.linkedin },
-              ].map(({ icon: Icon, href }) => (
+              ].filter(({ href }) => href).map(({ icon: Icon, href }) => (
                 <a key={href} href={href} target="_blank" rel="noreferrer"
                   className="w-8 h-8 rounded-sm bg-white/10 flex items-center justify-center text-gray-400 hover:bg-gold-600 hover:text-white transition-all duration-200">
                   <Icon size={14} />
@@ -94,10 +94,12 @@ const Footer = () => {
                   <a href={`tel:${p}`} className="font-sans text-sm text-gray-400 hover:text-gold-400 transition-colors">{p}</a>
                 </li>
               ))}
-              <li className="flex items-center gap-3">
-                <Mail size={16} className="text-gold-500 flex-shrink-0" />
-                <a href={`mailto:${SCHOOL.email}`} className="font-sans text-sm text-gray-400 hover:text-gold-400 transition-colors">{SCHOOL.email}</a>
-              </li>
+              {SCHOOL.email && (
+                <li className="flex items-center gap-3">
+                  <Mail size={16} className="text-gold-500 flex-shrink-0" />
+                  <a href={`mailto:${SCHOOL.email}`} className="font-sans text-sm text-gray-400 hover:text-gold-400 transition-colors">{SCHOOL.email}</a>
+                </li>
+              )}
             </ul>
             <div className="mt-5 p-4 bg-white/5 rounded-sm">
               <p className="font-sans text-xs text-gray-300 font-600 mb-2">Office Hours</p>
