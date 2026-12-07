@@ -1,0 +1,6 @@
+YOUR_DOMAIN {
+	encode gzip
+	reverse_proxy 127.0.0.1:4000 {
+		flush_interval -1   # lets live updates (server-sent events) stream
+	}
+}

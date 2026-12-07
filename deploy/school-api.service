@@ -1,0 +1,17 @@
+[Unit]
+Description=Awutuman Preparatory School website + API
+After=network.target
+
+[Service]
+User=school
+WorkingDirectory=/opt/school
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/opt/school/server/data
+
+[Install]
+WantedBy=multi-user.target
