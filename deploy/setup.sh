@@ -31,16 +31,16 @@ CI=false npm run build
 
 # server settings (only written the first time)
 if [ ! -f server/.env ]; then
-  ADMIN_PASS=$(head -c 12 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 14)
+  ADMIN_PASS="${ADMIN_PASS:-$(head -c 12 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 14)}"
   cat > server/.env <<ENV
 PORT=4000
 SITE_URL=https://$DOMAIN
 TRUST_PROXY=true
-ADMIN_EMAIL=admin@$DOMAIN
+ADMIN_EMAIL=${ADMIN_EMAIL:-admin@$DOMAIN}
 ADMIN_PASSWORD=$ADMIN_PASS
 ADMIN_NAME=School Administrator
 ENV
-  echo ">>> First admin login:  admin@$DOMAIN  /  $ADMIN_PASS   (change the email/password after logging in)"
+  echo ">>> First admin login:  ${ADMIN_EMAIL:-admin@$DOMAIN}  /  $ADMIN_PASS"
 fi
 chown -R $APP_USER:$APP_USER $APP_DIR
 chmod 600 server/.env
