@@ -426,12 +426,12 @@ const StaffInvitationsManager = () => {
           First Admin Setup
         </p>
         <p className="font-sans text-xs text-amber-700">
-          The very first admin account is created on the server with{" "}
+          The very first admin is created once in Supabase with the{" "}
           <code className="font-mono bg-amber-100 px-1 rounded">
-            npm run admin -- create --email you@school.com --password ...
-          </code>
-          . All subsequent admins and teachers can use the invitation system
-          above.
+            05_make_me_admin.sql
+          </code>{" "}
+          script. All subsequent admins and teachers can use the invitation
+          system above.
         </p>
       </div>
     </div>
