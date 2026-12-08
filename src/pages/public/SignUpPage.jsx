@@ -70,7 +70,7 @@ const SignUpPage = () => {
 
     if (!isSupabaseConfigured) {
       toast.error(
-        "The server is not configured.",
+        "Supabase is not configured yet. Add the keys to your environment variables.",
         { duration: 8000 },
       );
       return;
@@ -94,7 +94,7 @@ const SignUpPage = () => {
 
       // Profile fields are created by the DB trigger from signup metadata.
 
-      // When the server does not require email verification it signs the user in
+      // When Supabase does not require email confirmation it signs the user in
       // straight away; otherwise they must click the emailed link first.
       if (signUpData?.session) {
         toast.success("Account created! Welcome.");
