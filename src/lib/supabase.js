@@ -1,11 +1,25 @@
-// Legacy import path.
-//
-// The pages and services in this project were written against a client called
-// `supabase`. That client is now our own (src/lib/api.js → server/index.js), and
-// nothing here talks to Supabase any more. The old name is kept as an alias so
-// the rest of the code did not have to change.
-import { api } from "./api";
+import { createClient } from "@supabase/supabase-js";
 
-export const supabase = api;
-export const isSupabaseConfigured = true; // the backend is always "configured"
-export default api;
+const supabaseUrl = process.env.REACT_APP_SUPABASE_URL;
+const supabaseAnonKey = process.env.REACT_APP_SUPABASE_ANON_KEY;
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+
+if (!isSupabaseConfigured) {
+  console.warn(
+    "Supabase environment variables are not set. Add REACT_APP_SUPABASE_URL and REACT_APP_SUPABASE_ANON_KEY (see SETUP_SUPABASE.md).",
+  );
+}
+
+export const supabase = createClient(
+  supabaseUrl || "https://placeholder.supabase.co",
+  supabaseAnonKey || "placeholder-key",
+  {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+    },
+  },
+);
+
+export default supabase;
