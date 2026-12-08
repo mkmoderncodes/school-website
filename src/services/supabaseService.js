@@ -1,5 +1,4 @@
 import { supabase } from "../lib/supabase";
-import { callApi } from "../lib/api";
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -371,14 +370,29 @@ export const parentService = {
 
 export const teacherService = {
   getAll: async () => {
-    const { data, error } = await supabase
-      .from("teachers")
-      .select(
-        `id, employee_id, department, qualification, role_title, is_leadership, join_date, status, profile_id, profiles ( id, full_name, email, phone, avatar_url )`,
-      )
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-    return (data || []).map((t) => {
+    // Visitors who are not signed in get a safe public list (no email/phone).
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    let rows;
+    if (session) {
+      const { data, error } = await supabase
+        .from("teachers")
+        .select(
+          `id, employee_id, full_name, email, phone, department, qualification, role_title, is_leadership, join_date, status, profile_id, profiles ( id, full_name, email, phone, avatar_url )`,
+        )
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      rows = data || [];
+    } else {
+      const { data, error } = await supabase.rpc("get_public_staff");
+      if (error) throw error;
+      rows = (data || []).map((t) => ({
+        ...t,
+        profiles: { full_name: t.full_name, avatar_url: t.avatar_url },
+      }));
+    }
+    return rows.map((t) => {
       const role = t.role_title || "Teacher";
       return {
         ...t,
@@ -439,22 +453,23 @@ export const teacherService = {
     return cls;
   },
 
-  // Creates the teacher's login + profile + teacher record on the server (admin only).
-  // The response includes `setup_link` – the page where the teacher chooses a password.
-  // It is emailed automatically when SMTP is configured; otherwise share it yourself.
+  // Adds the teacher record and invites their email (admin only).
+  // The teacher then registers on the website with the SAME email and is
+  // linked automatically. `setup_link` is the page to send them.
   create: async (teacherData) => {
-    const result = await callApi("POST", "/api/admin/teachers", {
-      full_name: teacherData.name || teacherData.full_name,
-      email: teacherData.email,
-      phone: teacherData.phone || null,
-      role_title: teacherData.role || "Teacher",
-      department: teacherData.department || null,
-      qualification: teacherData.qualification || null,
+    const { data, error } = await supabase.rpc("admin_create_teacher", {
+      p_full_name: teacherData.name || teacherData.full_name,
+      p_email: teacherData.email,
+      p_phone: teacherData.phone || null,
+      p_role_title: teacherData.role || "Teacher",
+      p_department: teacherData.department || null,
+      p_qualification: teacherData.qualification || null,
     });
+    if (error) throw error;
     return {
-      ...result.teacher,
-      setup_link: result.setup_link,
-      email_sent: result.email_sent,
+      ...data,
+      setup_link: `${window.location.origin}/signup`,
+      email_sent: false,
     };
   },
 
@@ -932,13 +947,10 @@ export const admissionsService = {
   },
 
   create: async (applicationData) => {
-    const { data, error } = await supabase
-      .from("admissions")
-      .insert([applicationData])
-      .select()
-      .single();
+    // Visitors may submit but not read applications, so no .select() here.
+    const { error } = await supabase.from("admissions").insert([applicationData]);
     if (error) throw error;
-    return data;
+    return { ...applicationData, status: "pending" };
   },
 
   updateStatus: async (id, status, notes = "") => {
@@ -1296,13 +1308,11 @@ export const staffInvitationService = {
 
 export const contactService = {
   submit: async (formData) => {
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("contact_messages")
-      .insert([formData])
-      .select()
-      .single();
+      .insert([formData]);
     if (error) throw error;
-    return data;
+    return { ...formData, is_read: false };
   },
   getAll: async () => {
     const { data, error } = await supabase
