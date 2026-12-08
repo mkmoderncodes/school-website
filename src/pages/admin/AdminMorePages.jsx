@@ -340,9 +340,9 @@ export const AdminTeachers = () => {
                   </>
                 ) : (
                   <>
-                    Email is not set up on the server, so please send{" "}
-                    <strong>{successInfo.email}</strong> this link to choose a
-                    password (valid for 7 days):
+                    Please send <strong>{successInfo.email}</strong> this link.
+                    They must register with that exact email address, and will
+                    then be signed in as a teacher (valid for 7 days):
                   </>
                 )}
               </p>
